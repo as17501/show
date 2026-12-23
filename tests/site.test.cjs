@@ -41,8 +41,8 @@ const server = http.createServer(async (req, res) => {
       await page.goto(base);
       await page.waitForLoadState('networkidle');
       assert.equal(await page.title(), '小小作品集 · SHOW');
-      assert.equal(await page.locator('.project-card:visible').count(), 2);
-      assert.equal(await page.locator('#total-count').innerText(), '02');
+      assert.equal(await page.locator('.project-card:visible').count(), 3);
+      assert.equal(await page.locator('#total-count').innerText(), '03');
       assert(await page.locator('.project-image').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)));
       await page.locator('[data-filter="game"]').click();
       assert.equal(await page.locator('.project-card:visible').count(), 1);
@@ -51,9 +51,10 @@ const server = http.createServer(async (req, res) => {
       await page.locator('[data-filter="demo"]').click();
       assert.match(await page.locator('.project-card:visible').innerText(), /苹果里面/);
       await page.locator('[data-filter="tool"]').click();
-      assert(await page.locator('#empty-state').isVisible());
-      await page.locator('#reset-filters').click();
-      assert.equal(await page.locator('.project-card:visible').count(), 2);
+      assert.equal(await page.locator('.project-card:visible').count(), 1);
+      assert.match(await page.locator('.project-card:visible').innerText(), /门窗算料助手/);
+      await page.locator('[data-filter="all"]').click();
+      assert.equal(await page.locator('.project-card:visible').count(), 3);
       await page.keyboard.press('/');
       assert(await page.locator('#project-search').evaluate(el => el === document.activeElement));
       await page.locator('#project-search').fill('苹果');
@@ -97,7 +98,7 @@ const server = http.createServer(async (req, res) => {
       await page.getByRole('link', { name: '← 返回小小作品集' }).click();
       assert.equal(page.url(), base);
       await page.locator('#random-project').click();
-      assert([base + 'projects/apple-explorer/', base + 'projects/freeform-breaker/'].includes(page.url()));
+      assert([base + 'projects/apple-explorer/', base + 'projects/freeform-breaker/', base + 'projects/window-demo/'].includes(page.url()));
       console.log(`PASS: ${prefix} navigation, filters, search, empty state, random, apple WebGL controls, game start/pause/resume, return links`);
     }
     for (const width of [1440, 768, 390, 320]) {
@@ -137,10 +138,23 @@ const server = http.createServer(async (req, res) => {
     await touch.waitForFunction(() => document.querySelector('#viewport').dataset.actualSeparation === '1.000');
     await touchContext.close();
     console.log('PASS: mobile touch controls for game and apple');
+    // 验证门窗算料助手四步流程
+    const winPage = await context.newPage();
+    await winPage.goto(origin + '/show/projects/window-demo/');
+    await winPage.locator('[data-preset="ushape"]').click();
+    await winPage.locator('#nextBtn').click();
+    assert(await winPage.locator('#viewStep2').isVisible());
+    await winPage.locator('#nextBtn').click();
+    assert(await winPage.locator('#viewStep3').isVisible());
+    await winPage.locator('#nextBtn').click();
+    assert(await winPage.locator('#viewStep4').isVisible());
+    assert.match(await winPage.locator('#kpiBars').innerText(), /支/);
+    await winPage.close();
+    console.log('PASS: window-demo 4-step workflow');
     const noJS = await browser.newContext({ javaScriptEnabled: false });
     const fallback = await noJS.newPage();
     await fallback.goto(origin + '/show/');
-    assert.equal(await fallback.locator('noscript a:visible').count(), 2);
+    assert.equal(await fallback.locator('noscript a:visible').count(), 3);
     assert(await fallback.locator('#collection-toolbar').isHidden());
     await noJS.close();
     assert.deepEqual(errors, [], 'No browser runtime/console errors');

@@ -31,4 +31,18 @@ window.SHOW_PROJECTS = [
     action: '来玩一局',
     note: '给自己几分钟放空',
   },
+  {
+    id: 'window-demo',
+    title: '门窗算料助手',
+    subtitle: 'WINDOW PLANNER',
+    description: '四步完成拼窗设计、三面封阳台 3D 内外效果预览、玻璃尺寸计算与 6 米整料下料切割优化。',
+    category: 'tool',
+    tags: ['3D 封阳台', '算料下料', '手机四步向导'],
+    href: './projects/window-demo/',
+    image: './assets/previews/window-demo.jpg',
+    imageAlt: '门窗算料助手的 2D 拼窗、3D 三面封阳台与 6 米整料切割方案预览',
+    theme: 'default',
+    action: '打开工具',
+    note: '门窗门店手机端提效原型',
+  },
 ];

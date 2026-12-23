@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>门窗算料助手 · 演示原型</title>
+  <link rel="stylesheet" href="../../assets/project-nav.css" />
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --content: #f8fafc;
+      --border: #e2e8f0;
+      --divider: #edf2f7;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --primary-soft: #eff6ff;
+      --success: #10b981;
+      --warning: #d97706;
+      --link: #0284c7;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+    button { cursor: pointer; }
+    canvas { touch-action: none; user-select: none; display: block; width: 100%; height: 100%; }
+
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* 手机壳容器：手机端全屏，电脑端居中仿真小程序 */
+    .phone-shell {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      height: calc(100vh - 38px);
+      height: calc(100dvh - 38px);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    @media (min-width: 560px) {
+      .phone-wrap { padding: 12px 0; }
+      .phone-shell {
+        height: calc(100vh - 64px);
+        max-height: 880px;
+        border-radius: 26px;
+        border: 1px solid var(--border);
+        box-shadow: 0 18px 50px rgba(15, 23, 42, 0.14);
+      }
+    }
+
+    /* 顶部栏与步骤条 */
+    .app-header {
+      flex-shrink: 0;
+      padding: 10px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--muted); line-height: 1.2; margin-top: 1px; }
+    .wx-capsule {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      font-size: 12px;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    .step-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .step-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      transition: all 0.15s;
+    }
+    .step-tab.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 3px;
+      background: #e2e8f0;
+      color: var(--muted);
+    }
+    .step-tab.active .step-num { background: var(--primary); color: #fff; }
+    .step-tab.done .step-num { background: var(--success); color: #fff; }
+    .step-label { font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+    /* 主滚动区域 */
+    .app-main {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px 18px;
+      background: var(--bg);
+    }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+
+    /* 通用卡片 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; margin: 0; }
+    .card-hint { font-size: 12px; color: var(--muted); }
+
+    /* 第1步：窗型卡片与颜色 */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+
+    .preset-card {
+      text-align: left;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      transition: all 0.15s;
+    }
+    .preset-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .preset-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .preset-name { font-size: 13px; font-weight: 700; }
+    .preset-desc { font-size: 11px; color: var(--muted); }
+
+    .color-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .color-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .color-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+    }
+
+    .face-dim-box {
+      border: 1px solid var(--border);
+      background: var(--content);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .face-dim-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .dim-label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .stepper { display: flex; align-items: center; gap: 4px; }
+    .stepper-btn {
+      width: 30px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 15px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .stepper-input {
+      width: 100%;
+      height: 34px;
+      text-align: center;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 0 4px;
+    }
+
+    /* 横向滚动条 */
+    .h-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .h-scroll::-webkit-scrollbar { display: none; }
+    .chip-btn {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .chip-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* 画布容器 */
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      border-radius: 10px;
+      background: var(--content);
+      overflow: hidden;
+      border: 1px solid var(--divider);
+    }
+    .canvas-badge {
+      position: absolute;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      pointer-events: none;
+      font-weight: 500;
+    }
+    .zoom-box {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .zoom-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* 通用动作按钮 */
+    .act-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .act-btn:active { transform: scale(0.97); }
+    .act-btn.warn { color: var(--warning); }
+    .act-btn.card-bg { background: var(--card); }
+
+    .type-btn {
+      padding: 8px 2px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .type-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* 分段切换器 */
+    .seg-bar {
+      display: grid;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      padding: 7px 6px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .seg-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* 滑块行 */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--content);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--primary); }
+
+    /* 第4步 KPI & 切割条 */
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .kpi-val-sm { font-size: 14px; font-weight: 700; margin-top: 4px; }
+
+    .cut-item {
+      padding-top: 9px;
+      margin-top: 9px;
+      border-top: 1px solid var(--divider);
+    }
+    .cut-item:first-child { padding-top: 0; margin-top: 0; border-top: none; }
+    .cut-track {
+      width: 100%;
+      height: 24px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--content);
+      display: flex;
+      margin: 5px 0 4px;
+    }
+    .cut-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #fff;
+      border-right: 1px solid rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .cut-rem {
+      height: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: var(--muted);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .glass-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .rule-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* 底部固定栏 */
+    .app-footer {
+      flex-shrink: 0;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-prev {
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      font-size: 13px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .btn-next {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .btn-next:active, .btn-prev:active { transform: scale(0.98); }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: 78px;
+      transform: translateX(-50%);
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <nav class="show-project-nav" aria-label="作品集导航"><a href="../../">← 返回小小作品集</a><span>SHOW / 门窗算料小工具</span></nav>
+  <div class="phone-wrap">
+  <div class="phone-shell">
+    <!-- 顶部栏 -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">窗</div>
+          <div>
+            <div class="brand-title">门窗算料助手</div>
+            <div class="brand-sub">手机端四步流程 · 演示版</div>
+          </div>
+        </div>
+        <div class="wx-capsule">
+          <span>•••</span>
+          <span style="opacity:0.35">|</span>
+          <span>◎</span>
+        </div>
+      </div>
+
+      <!-- 1-2-3-4 独立步骤条 -->
+      <nav class="step-nav">
+        <button onclick="goStep(1)" id="stepTab1" class="step-tab active">
+          <span class="step-num">1</span>
+          <span class="step-label">选窗与尺寸</span>
+        </button>
+        <button onclick="goStep(2)" id="stepTab2" class="step-tab">
+          <span class="step-num">2</span>
+          <span class="step-label">拼窗格样式</span>
+        </button>
+        <button onclick="goStep(3)" id="stepTab3" class="step-tab">
+          <span class="step-num">3</span>
+          <span class="step-label">看3D效果</span>
+        </button>
+        <button onclick="goStep(4)" id="stepTab4" class="step-tab">
+          <span class="step-num">4</span>
+          <span class="step-label">算料切料</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 主内容区（每次只显示当前一步） -->
+    <main class="app-main" id="mainScroll">
+
+      <!-- ============ 第 1 步：选窗型与精准尺寸 ============ -->
+      <section id="viewStep1" class="stack">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">1. 选择窗户 / 封阳台形态</h2>
+            <span class="card-hint">点选切换</span>
+          </div>
+          <div class="grid-2">
+            <button onclick="applyPreset('flat')" data-preset="flat" class="preset-card active">
+              <div class="preset-top">
+                <span class="preset-name">一字平面窗</span>
+                <svg width="28" height="18" viewBox="0 0 36 22" fill="none" stroke="#64748b" stroke-width="2.4">
+                  <line x1="4" y1="11" x2="32" y2="11" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="preset-desc">单面普通窗 / 一字阳台</div>
+            </button>
+
+            <button onclick="applyPreset('lshape')" data-preset="lshape" class="preset-card">
+              <div class="preset-top">
+                <span class="preset-name">L型两面阳台</span>
+                <svg width="28" height="18" viewBox="0 0 36 22" fill="none" stroke="#64748b" stroke-width="2.4">
+                  <polyline points="6,5 28,5 28,18" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="preset-desc">正面 + 1个转角侧面</div>
+            </button>
+
+            <button onclick="applyPreset('ushape')" data-preset="ushape" class="preset-card">
+              <div class="preset-top">
+                <span class="preset-name">U型三面阳台</span>
+                <svg width="28" height="18" viewBox="0 0 36 22" fill="none" stroke="#64748b" stroke-width="2.4">
+                  <polyline points="7,18 7,5 29,5 29,18" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="preset-desc">左 + 正 + 右三面转角</div>
+            </button>
+
+            <button onclick="applyPreset('curved')" data-preset="curved" class="preset-card">
+              <div class="preset-top">
+                <span class="preset-name">弧形折线阳台</span>
+                <svg width="28" height="18" viewBox="0 0 36 22" fill="none" stroke="#64748b" stroke-width="2.4">
+                  <path d="M5 17 Q18 1 31 17" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="preset-desc">五段平窗转角拼弧形</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">2. 选择型材颜色</h2>
+            <span id="step1ColorName" class="card-hint" style="color:var(--primary);font-weight:600">断桥深灰</span>
+          </div>
+          <div class="grid-4">
+            <button onclick="setProfileColor('#3b424c','断桥深灰')" data-color="#3b424c" class="color-btn active">
+              <span class="color-dot" style="background:#3b424c"></span><span>深灰</span>
+            </button>
+            <button onclick="setProfileColor('#8d7b68','香槟金')" data-color="#8d7b68" class="color-btn">
+              <span class="color-dot" style="background:#8d7b68"></span><span>香槟金</span>
+            </button>
+            <button onclick="setProfileColor('#e5e7eb','瓷泳白')" data-color="#e5e7eb" class="color-btn">
+              <span class="color-dot" style="background:#e5e7eb"></span><span>瓷泳白</span>
+            </button>
+            <button onclick="setProfileColor('#1f2329','氟碳黑')" data-color="#1f2329" class="color-btn">
+              <span class="color-dot" style="background:#1f2329"></span><span>氟碳黑</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">3. 输入各面精准尺寸 (mm)</h2>
+            <span id="step1AreaSummary" class="card-hint mono">-</span>
+          </div>
+          <div id="step1FaceInputs" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- ============ 第 2 步：2D 拼窗格样式 ============ -->
+      <section id="viewStep2" class="stack hidden">
+        <div id="step2FaceBarWrap" class="h-scroll"></div>
+
+        <div class="h-scroll">
+          <span style="font-size:12px;color:var(--muted);flex-shrink:0">快拼：</span>
+          <button onclick="applyFaceTemplate('grid4')" class="chip-btn">田字4格</button>
+          <button onclick="applyFaceTemplate('col3')" class="chip-btn">三列两开</button>
+          <button onclick="applyFaceTemplate('transom3')" class="chip-btn">上亮下三格</button>
+          <button onclick="applyFaceTemplate('sliding')" class="chip-btn">双扇推拉</button>
+        </div>
+
+        <div class="card" style="padding:8px">
+          <div class="canvas-box" style="height:265px">
+            <canvas id="canvas2d"></canvas>
+            <div class="canvas-badge" style="left:8px;bottom:8px;color:var(--muted)">点一下任意窗格即可选中编辑</div>
+          </div>
+        </div>
+
+        <div class="card stack-sm" style="gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px">
+            <div><strong>已选窗格：</strong><span id="selCellTitle" class="mono" style="color:var(--primary);font-weight:700">F1-G1</span></div>
+            <div id="selCellSize" class="mono" style="color:var(--muted)">内空 -</div>
+          </div>
+
+          <div class="grid-3">
+            <button onclick="splitSelected('v')" class="act-btn">┃ 加竖挺</button>
+            <button onclick="splitSelected('h')" class="act-btn">━ 加横梁</button>
+            <button onclick="mergeParentOfSelected()" class="act-btn warn">↺ 合并格</button>
+          </div>
+
+          <div id="ratioControl" class="slider-row hidden">
+            <span style="color:var(--muted);flex-shrink:0">调格口比例</span>
+            <input id="splitRatioSlider" type="range" min="15" max="85" value="50" oninput="onRatioSlide(this.value)" />
+            <span id="splitRatioVal" class="mono" style="width:36px;text-align:right;font-weight:600">50%</span>
+          </div>
+
+          <div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:6px">设置该格开启方式：</div>
+            <div class="grid-5">
+              <button data-celltype="fixed" onclick="setSelectedType('fixed')" class="type-btn">固定</button>
+              <button data-celltype="casement-l" onclick="setSelectedType('casement-l')" class="type-btn">左平开</button>
+              <button data-celltype="casement-r" onclick="setSelectedType('casement-r')" class="type-btn">右平开</button>
+              <button data-celltype="tilt" onclick="setSelectedType('tilt')" class="type-btn">内倒</button>
+              <button data-celltype="sliding" onclick="setSelectedType('sliding')" class="type-btn">推拉</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 第 3 步：看 3D 效果 / 实景贴图 ============ -->
+      <section id="viewStep3" class="stack hidden">
+        <div class="seg-bar" style="grid-template-columns:1fr 1fr">
+          <button id="mode3dBtn" onclick="setPreviewMode('3d')" class="seg-btn active">3D 立体效果图</button>
+          <button id="modePhotoBtn" onclick="setPreviewMode('photo')" class="seg-btn">实景照片贴图</button>
+        </div>
+
+        <div id="wrap3d" class="stack">
+          <div class="card" style="padding:8px">
+            <div class="canvas-box" style="height:325px">
+              <canvas id="canvas3d"></canvas>
+              <div id="viewBadge3d" class="canvas-badge" style="left:8px;top:8px">室外向内看 · 单指拖动旋转</div>
+              <div class="zoom-box">
+                <button onclick="zoom3d(0.86)" class="zoom-btn">+</button>
+                <button onclick="zoom3d(1.16)" class="zoom-btn">-</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <button onclick="setCameraView('outside')" class="act-btn card-bg">室外视角</button>
+            <button onclick="setCameraView('inside')" class="act-btn card-bg">室内视角</button>
+            <button onclick="setCameraView('top')" class="act-btn card-bg">俯视看</button>
+            <button onclick="toggleWalls()" id="wallToggleBtn" class="act-btn card-bg">隐藏墙体</button>
+          </div>
+
+          <div class="card" style="padding:10px 12px">
+            <div class="slider-row" style="background:transparent;padding:0">
+              <span style="font-weight:600;flex-shrink:0">开关窗扇</span>
+              <input id="openAngleSlider" type="range" min="0" max="75" value="28" oninput="setOpenAngle(this.value)" />
+              <span id="openAngleVal" class="mono" style="width:36px;text-align:right;font-weight:700">28°</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="wrapPhoto" class="stack hidden">
+          <div class="card" style="padding:8px">
+            <div class="canvas-box" style="height:325px">
+              <canvas id="canvasPhoto"></canvas>
+              <div class="canvas-badge" style="left:8px;right:8px;bottom:8px;border-radius:8px;color:var(--muted)">拖动 4 个绿点对齐照片洞口 · 仅看大致效果</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <label class="act-btn card-bg" style="display:block;padding:10px">
+              📷 选择 / 拍摄现场照片
+              <input id="photoUpload" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+            </label>
+            <button onclick="resetPhotoOverlay()" class="act-btn card-bg" style="padding:10px">重置绿点位置</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 第 4 步：算料与整料下料加工 ============ -->
+      <section id="viewStep4" class="stack hidden">
+        <div class="grid-2">
+          <div class="kpi-card">
+            <div class="kpi-label">需 6米整料</div>
+            <div id="kpiBars" class="kpi-val mono">-</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">综合出材率</div>
+            <div id="kpiYield" class="kpi-val mono" style="color:var(--success)">-</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">玻璃总计</div>
+            <div id="kpiGlassSummary" class="kpi-val-sm mono">-</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">可用余料 / 废料头</div>
+            <div id="kpiRemWaste" class="kpi-val-sm mono">-</div>
+          </div>
+        </div>
+
+        <div class="seg-bar" style="grid-template-columns:repeat(3,1fr)">
+          <button data-rtab="cutting" onclick="switchResultTab('cutting')" class="rtab-btn seg-btn active">整料怎么切</button>
+          <button data-rtab="glass" onclick="switchResultTab('glass')" class="rtab-btn seg-btn">玻璃尺寸单</button>
+          <button data-rtab="rules" onclick="switchResultTab('rules')" class="rtab-btn seg-btn">⚙️ 扣减规则</button>
+        </div>
+
+        <div id="panel_cutting" class="stack-sm"></div>
+        <div id="panel_glass" class="stack-sm hidden"></div>
+
+        <div id="panel_rules" class="card stack-sm hidden" style="gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <strong style="font-size:13px">扣减与锯切参数（改完实时重算）</strong>
+            <button onclick="resetRules()" style="border:none;background:none;text-decoration:underline;font-size:12px;color:var(--muted)">恢复默认</button>
+          </div>
+          <div class="grid-2">
+            <label><span class="dim-label">外框面宽 (mm)</span><input id="r_frameW" type="number" value="55" class="rule-input mono" onchange="onRuleChange()" /></label>
+            <label><span class="dim-label">中挺面宽 (mm)</span><input id="r_mullionW" type="number" value="50" class="rule-input mono" onchange="onRuleChange()" /></label>
+            <label><span class="dim-label">开扇搭接 (+mm)</span><input id="r_sashAdd" type="number" value="16" class="rule-input mono" onchange="onRuleChange()" /></label>
+            <label><span class="dim-label">固定玻璃加 (+mm)</span><input id="r_fixedGlassAdd" type="number" value="14" class="rule-input mono" onchange="onRuleChange()" /></label>
+            <label><span class="dim-label">扇玻璃扣 (-mm)</span><input id="r_sashGlassDeduct" type="number" value="104" class="rule-input mono" onchange="onRuleChange()" /></label>
+            <label><span class="dim-label">整料定长 (mm)</span><input id="r_stockLen" type="number" value="6000" step="100" class="rule-input mono" onchange="onRuleChange()" /></label>
+            <label><span class="dim-label">锯片锯缝 (mm)</span><input id="r_kerf" type="number" value="4" class="rule-input mono" onchange="onRuleChange()" /></label>
+            <label><span class="dim-label">可用余料 ≥ (mm)</span><input id="r_remnantMin" type="number" value="400" step="50" class="rule-input mono" onchange="onRuleChange()" /></label>
+          </div>
+          <div style="font-size:11px;color:var(--muted);background:var(--content);padding:10px;border-radius:10px;line-height:1.55">
+            默认参考 108 断桥平开窗：外框 45° 外口下料，中挺 90° 平接，开扇 = 格口内空 + 搭接，固定玻璃 = 格口内空 + 槽余量，扇玻璃 = 扇外口 - 扣尺，每支整料先去 15mm 齐头。正式版按店里实际型材表配置固定系列即可。
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 底部导航栏 -->
+    <footer class="app-footer">
+      <button id="prevBtn" onclick="prevStep()" class="btn-prev hidden">← 上一步</button>
+      <button id="nextBtn" onclick="nextStep()" class="btn-next">下一步：拼窗格样式 →</button>
+    </footer>
+
+    <div id="toast" class="toast"></div>
+  </div>
+  </div>
+
+<script>
+// ======================== 核心状态 ========================
+let nodeSeq = 1;
+const uid = () => 'n' + (nodeSeq++);
+
+const DEFAULT_RULES = {
+  frameW: 55,
+  mullionW: 50,
+  sashAdd: 16,
+  fixedGlassAdd: 14,
+  sashGlassDeduct: 104,
+  stockLen: 6000,
+  kerf: 4,
+  trim: 15,
+  remnantMin: 400
+};
+
+let state = {
+  step: 1,
+  preset: 'flat',
+  profileColor: '#3b424c',
+  profileColorName: '断桥深灰',
+  rules: { ...DEFAULT_RULES },
+  faces: [],
+  activeFaceIdx: 0,
+  selectedCellId: null,
+  previewMode: '3d',
+  resultTab: 'cutting',
+  openAngle: 28,
+  showWalls: true,
+  cam: { yaw: 0.35, pitch: 0.22, dist: 5400, targetY: 1350 },
+  photoImg: null,
+  photoQuad: [
+    { x: 0.14, y: 0.18 },
+    { x: 0.86, y: 0.18 },
+    { x: 0.86, y: 0.78 },
+    { x: 0.14, y: 0.78 }
+  ]
+};
+
+function leaf(type = 'fixed') { return { id: uid(), type }; }
+function splitNode(split, ratio, a, b) { return { id: uid(), split, ratio, a, b }; }
+
+function buildTemplateTree(tpl) {
+  if (tpl === 'grid4') {
+    return splitNode('h', 0.35,
+      splitNode('v', 0.5, leaf('fixed'), leaf('fixed')),
+      splitNode('v', 0.5, leaf('casement-l'), leaf('casement-r'))
+    );
+  }
+  if (tpl === 'col3') {
+    return splitNode('v', 0.3,
+      leaf('casement-l'),
+      splitNode('v', 0.57, leaf('fixed'), leaf('casement-r'))
+    );
+  }
+  if (tpl === 'transom3') {
+    return splitNode('h', 0.28,
+      splitNode('v', 0.33, leaf('fixed'), splitNode('v', 0.5, leaf('fixed'), leaf('fixed'))),
+      splitNode('v', 0.28, leaf('casement-l'), splitNode('v', 0.61, leaf('fixed'), leaf('casement-r')))
+    );
+  }
+  if (tpl === 'sliding') {
+    return splitNode('h', 0.26,
+      splitNode('v', 0.5, leaf('fixed'), leaf('fixed')),
+      leaf('sliding')
+    );
+  }
+  return leaf('fixed');
+}
+
+function applyPreset(preset) {
+  state.preset = preset;
+  if (preset === 'flat') {
+    state.faces = [
+      { id: 'F1', name: '正面主窗', width: 2400, height: 1500, turnAfterDeg: 0, root: buildTemplateTree('transom3') }
+    ];
+    state.cam = { yaw: 0.28, pitch: 0.18, dist: 5000, targetY: 1350 };
+  } else if (preset === 'lshape') {
+    state.faces = [
+      { id: 'F1', name: '正面阳台', width: 3000, height: 1650, turnAfterDeg: 90, root: buildTemplateTree('transom3') },
+      { id: 'F2', name: '右侧面', width: 1400, height: 1650, turnAfterDeg: 0, root: splitNode('h', 0.28, leaf('fixed'), splitNode('v', 0.5, leaf('fixed'), leaf('casement-r'))) }
+    ];
+    state.cam = { yaw: 0.62, pitch: 0.26, dist: 6500, targetY: 1350 };
+  } else if (preset === 'ushape') {
+    state.faces = [
+      { id: 'F1', name: '左侧面', width: 1350, height: 1650, turnAfterDeg: -90, root: splitNode('h', 0.28, leaf('fixed'), splitNode('v', 0.5, leaf('casement-l'), leaf('fixed'))) },
+      { id: 'F2', name: '正面主窗', width: 3400, height: 1650, turnAfterDeg: -90, root: buildTemplateTree('transom3') },
+      { id: 'F3', name: '右侧面', width: 1350, height: 1650, turnAfterDeg: 0, root: splitNode('h', 0.28, leaf('fixed'), splitNode('v', 0.5, leaf('fixed'), leaf('casement-r'))) }
+    ];
+    state.cam = { yaw: 0.42, pitch: 0.28, dist: 7200, targetY: 1350 };
+  } else if (preset === 'curved') {
+    state.faces = [
+      { id: 'F1', name: '弧段1(左)', width: 920, height: 1650, turnAfterDeg: -24, root: splitNode('h', 0.28, leaf('fixed'), leaf('casement-l')) },
+      { id: 'F2', name: '弧段2', width: 920, height: 1650, turnAfterDeg: -24, root: splitNode('h', 0.28, leaf('fixed'), leaf('fixed')) },
+      { id: 'F3', name: '弧段3(中)', width: 1000, height: 1650, turnAfterDeg: -24, root: splitNode('h', 0.28, leaf('fixed'), leaf('fixed')) },
+      { id: 'F4', name: '弧段4', width: 920, height: 1650, turnAfterDeg: -24, root: splitNode('h', 0.28, leaf('fixed'), leaf('fixed')) },
+      { id: 'F5', name: '弧段5(右)', width: 920, height: 1650, turnAfterDeg: 0, root: splitNode('h', 0.28, leaf('fixed'), leaf('casement-r')) }
+    ];
+    state.cam = { yaw: 0.35, pitch: 0.27, dist: 7400, targetY: 1350 };
+  }
+  state.activeFaceIdx = preset === 'ushape' ? 1 : 0;
+  selectFirstLeaf();
+  renderCurrentStep();
+}
+
+function collectLeaves(node, out) {
+  if (!node.split) { out.push(node); return; }
+  collectLeaves(node.a, out);
+  collectLeaves(node.b, out);
+}
+
+function selectFirstLeaf() {
+  const face = state.faces[state.activeFaceIdx];
+  const leaves = [];
+  collectLeaves(face.root, leaves);
+  state.selectedCellId = leaves.length ? leaves[0].id : null;
+}
+
+// ======================== 步骤切换 ========================
+function goStep(n) {
+  state.step = Math.max(1, Math.min(4, n));
+  renderCurrentStep();
+  document.getElementById('mainScroll').scrollTop = 0;
+}
+function prevStep() { goStep(state.step - 1); }
+function nextStep() {
+  if (state.step < 4) goStep(state.step + 1);
+  else copyWorkOrder();
+}
+
+function updateChrome() {
+  for (let i = 1; i <= 4; i++) {
+    const tab = document.getElementById('stepTab' + i);
+    tab.classList.toggle('active', i === state.step);
+    tab.classList.toggle('done', i < state.step);
+    document.getElementById('viewStep' + i).classList.toggle('hidden', i !== state.step);
+  }
+  document.getElementById('prevBtn').classList.toggle('hidden', state.step === 1);
+  const labels = {
+    1: '下一步：拼窗格样式 →',
+    2: '下一步：看 3D 效果图 →',
+    3: '下一步：算料与整料加工 →',
+    4: '📋 复制加工单发微信'
+  };
+  document.getElementById('nextBtn').textContent = labels[state.step];
+}
+
+function renderCurrentStep() {
+  updateChrome();
+  if (state.step === 1) renderStep1();
+  if (state.step === 2) { renderStep2Controls(); requestAnimationFrame(draw2D); }
+  if (state.step === 3) {
+    requestAnimationFrame(() => {
+      if (state.previewMode === '3d') draw3D();
+      else drawPhotoOverlay();
+    });
+  }
+  if (state.step === 4) renderStep4Results(computeBOMAndCutting());
+}
+
+// ======================== 第 1 步 ========================
+function renderStep1() {
+  document.querySelectorAll('.preset-card').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('data-preset') === state.preset);
+  });
+  document.querySelectorAll('.color-btn').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('data-color') === state.profileColor);
+  });
+  document.getElementById('step1ColorName').textContent = state.profileColorName;
+
+  const totalW = state.faces.reduce((s, f) => s + f.width, 0);
+  const totalArea = state.faces.reduce((s, f) => s + (f.width * f.height) / 1e6, 0);
+  document.getElementById('step1AreaSummary').textContent = `总宽 ${totalW}mm · ${totalArea.toFixed(2)}㎡`;
+
+  document.getElementById('step1FaceInputs').innerHTML = state.faces.map((f, idx) => `
+    <div class="face-dim-box">
+      <div class="face-dim-head">
+        <strong>${f.name}</strong>
+        <span class="mono" style="color:var(--muted)">${((f.width * f.height) / 1e6).toFixed(2)} ㎡</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <span class="dim-label">宽度 (mm)</span>
+          <div class="stepper">
+            <button onclick="nudgeFace(${idx},'width',-100)" class="stepper-btn">-</button>
+            <input type="number" value="${f.width}" min="500" max="6000" step="10"
+              onchange="setFaceDim(${idx},'width',this.value)" class="stepper-input mono" />
+            <button onclick="nudgeFace(${idx},'width',100)" class="stepper-btn">+</button>
+          </div>
+        </div>
+        <div>
+          <span class="dim-label">高度 (mm)</span>
+          <div class="stepper">
+            <button onclick="nudgeFace(${idx},'height',-50)" class="stepper-btn">-</button>
+            <input type="number" value="${f.height}" min="500" max="3200" step="10"
+              onchange="setFaceDim(${idx},'height',this.value)" class="stepper-input mono" />
+            <button onclick="nudgeFace(${idx},'height',50)" class="stepper-btn">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function setFaceDim(idx, prop, val) {
+  const num = Number(val);
+  if (!num) return;
+  const f = state.faces[idx];
+  f[prop] = prop === 'width' ? Math.max(500, Math.min(6000, num)) : Math.max(500, Math.min(3200, num));
+  renderStep1();
+}
+function nudgeFace(idx, prop, delta) { setFaceDim(idx, prop, state.faces[idx][prop] + delta); }
+function setProfileColor(hex, name) { state.profileColor = hex; state.profileColorName = name; renderStep1(); }
+
+// ======================== 几何与算料算法 ========================
+function layoutFace(face) {
+  const R = state.rules;
+  const innerX = R.frameW, innerY = R.frameW;
+  const innerW = Math.max(100, face.width - 2 * R.frameW);
+  const innerH = Math.max(100, face.height - 2 * R.frameW);
+  const mullions = [], cells = [];
+  let gIdx = 1;
+
+  function walk(node, parent, x, y, w, h) {
+    if (!node.split) {
+      cells.push({ id: node.id, node, parent, x, y, w, h, label: 'G' + (gIdx++) });
+      return;
+    }
+    if (node.split === 'v') {
+      const mw = R.mullionW, avail = Math.max(40, w - mw);
+      const wA = Math.round(avail * node.ratio), wB = avail - wA;
+      mullions.push({ x: x + wA, y, w: mw, h, orientation: 'v', len: Math.round(h) });
+      walk(node.a, node, x, y, wA, h);
+      walk(node.b, node, x + wA + mw, y, wB, h);
+    } else {
+      const mh = R.mullionW, avail = Math.max(40, h - mh);
+      const hA = Math.round(avail * node.ratio), hB = avail - hA;
+      mullions.push({ x, y: y + hA, w, h: mh, orientation: 'h', len: Math.round(w) });
+      walk(node.a, node, x, y, w, hA);
+      walk(node.b, node, x, y + hA + mh, w, hB);
+    }
+  }
+  walk(face.root, null, innerX, innerY, innerW, innerH);
+  return { innerX, innerY, innerW, innerH, mullions, cells };
+}
+
+function computeBOMAndCutting() {
+  const R = state.rules;
+  const glassList = [];
+  const profilePieces = {
+    frame: { name: '外框料', angle: '45°拼角', color: '#2563eb', pieces: [] },
+    mullion: { name: '中挺/横梁料', angle: '90°平接', color: '#10b981', pieces: [] },
+    sash: { name: '开启扇料', angle: '45°拼角', color: '#f59e0b', pieces: [] },
+    bead: { name: '玻璃压线', angle: '45°/90°', color: '#8b5cf6', pieces: [] },
+    corner: { name: '转角立柱', angle: '90°平切', color: '#ec4899', pieces: [] }
+  };
+
+  state.faces.forEach((face, fIdx) => {
+    const layout = layoutFace(face);
+    const shortName = face.id;
+
+    profilePieces.frame.pieces.push(
+      { len: face.width, tag: `${shortName}上框`, angle: '45°' },
+      { len: face.width, tag: `${shortName}下框`, angle: '45°' },
+      { len: face.height, tag: `${shortName}左框`, angle: '45°' },
+      { len: face.height, tag: `${shortName}右框`, angle: '45°' }
+    );
+
+    if (fIdx < state.faces.length - 1 && Math.abs(face.turnAfterDeg) > 1) {
+      profilePieces.corner.pieces.push({
+        len: face.height,
+        tag: `${shortName}-${state.faces[fIdx + 1].id}转角柱`,
+        angle: '90°'
+      });
+    }
+
+    layout.mullions.forEach((m, mIdx) => {
+      profilePieces.mullion.pieces.push({
+        len: m.len,
+        tag: `${shortName}${m.orientation === 'v' ? '竖挺' : '横梁'}${mIdx + 1}`,
+        angle: '90°'
+      });
+    });
+
+    layout.cells.forEach(c => {
+      const t = c.node.type;
+      const code = `${shortName}-${c.label}`;
+      if (t === 'fixed') {
+        const gw = Math.max(50, Math.round(c.w + R.fixedGlassAdd));
+        const gh = Math.max(50, Math.round(c.h + R.fixedGlassAdd));
+        glassList.push({
+          code, faceName: face.name, typeName: '固定玻璃',
+          w: gw, h: gh, qty: 1, area: (gw * gh) / 1e6,
+          formula: `内空 ${Math.round(c.w)}×${Math.round(c.h)} + ${R.fixedGlassAdd}mm`
+        });
+        profilePieces.bead.pieces.push(
+          { len: Math.round(c.w), tag: `${code}横压线`, angle: '45°' },
+          { len: Math.round(c.w), tag: `${code}横压线`, angle: '45°' },
+          { len: Math.round(c.h), tag: `${code}竖压线`, angle: '45°' },
+          { len: Math.round(c.h), tag: `${code}竖压线`, angle: '45°' }
+        );
+      } else if (t === 'casement-l' || t === 'casement-r' || t === 'tilt') {
+        const sw = Math.round(c.w + R.sashAdd);
+        const sh = Math.round(c.h + R.sashAdd);
+        profilePieces.sash.pieces.push(
+          { len: sw, tag: `${code}扇上下`, angle: '45°' },
+          { len: sw, tag: `${code}扇上下`, angle: '45°' },
+          { len: sh, tag: `${code}扇左右`, angle: '45°' },
+          { len: sh, tag: `${code}扇左右`, angle: '45°' }
+        );
+        const gw = Math.max(50, sw - R.sashGlassDeduct);
+        const gh = Math.max(50, sh - R.sashGlassDeduct);
+        const tLabel = t === 'casement-l' ? '左平开扇' : t === 'casement-r' ? '右平开扇' : '内开内倒扇';
+        glassList.push({
+          code, faceName: face.name, typeName: tLabel,
+          w: gw, h: gh, qty: 1, area: (gw * gh) / 1e6,
+          formula: `扇外口 ${sw}×${sh} - ${R.sashGlassDeduct}mm`
+        });
+        const beadW = Math.max(50, sw - R.sashGlassDeduct - 10);
+        const beadH = Math.max(50, sh - R.sashGlassDeduct - 10);
+        profilePieces.bead.pieces.push(
+          { len: beadW, tag: `${code}扇压线`, angle: '45°' },
+          { len: beadW, tag: `${code}扇压线`, angle: '45°' },
+          { len: beadH, tag: `${code}扇压线`, angle: '45°' },
+          { len: beadH, tag: `${code}扇压线`, angle: '45°' }
+        );
+      } else if (t === 'sliding') {
+        const sw = Math.round((c.w + 30) / 2);
+        const sh = Math.round(c.h - 24);
+        for (let s = 1; s <= 2; s++) {
+          profilePieces.sash.pieces.push(
+            { len: sw, tag: `${code}推拉${s}横`, angle: '90°' },
+            { len: sw, tag: `${code}推拉${s}横`, angle: '90°' },
+            { len: sh, tag: `${code}推拉${s}竖`, angle: '90°' },
+            { len: sh, tag: `${code}推拉${s}竖`, angle: '90°' }
+          );
+        }
+        const gw = Math.max(50, sw - 78);
+        const gh = Math.max(50, sh - 86);
+        glassList.push({
+          code, faceName: face.name, typeName: '双扇推拉(×2)',
+          w: gw, h: gh, qty: 2, area: (gw * gh * 2) / 1e6,
+          formula: `单推拉扇 ${sw}×${sh} 扣边，共2片`
+        });
+      }
+    });
+  });
+
+  const cuttingResults = [];
+  let grandBars = 0, grandNet = 0, grandStock = 0, grandRemnant = 0, grandWaste = 0;
+
+  Object.entries(profilePieces).forEach(([key, group]) => {
+    if (!group.pieces.length) return;
+    const opt = optimize1DCutting(group.pieces, R.stockLen, R.kerf, R.trim, R.remnantMin);
+    grandBars += opt.bars.length;
+    grandNet += opt.netLen;
+    grandStock += opt.totalStockLen;
+    grandRemnant += opt.remnantLen;
+    grandWaste += opt.wasteLen;
+    cuttingResults.push({ key, ...group, ...opt });
+  });
+
+  return {
+    glassList,
+    totalGlassCount: glassList.reduce((s, g) => s + g.qty, 0),
+    totalGlassArea: glassList.reduce((s, g) => s + g.area, 0),
+    cuttingResults,
+    summary: {
+      bars: grandBars,
+      netLen: grandNet,
+      stockLen: grandStock,
+      remnantLen: grandRemnant,
+      wasteLen: grandWaste,
+      yieldPct: grandStock > 0 ? (grandNet / grandStock) * 100 : 0
+    }
+  };
+}
+
+function optimize1DCutting(pieces, stockLen, kerf, trim, remnantMin) {
+  const sorted = [...pieces].sort((a, b) => b.len - a.len);
+  const bars = [];
+  const usableCapacity = stockLen - trim;
+
+  for (const p of sorted) {
+    const need = p.len + kerf;
+    if (need > usableCapacity) {
+      bars.push({ cuts: [p], used: trim + need, rem: Math.max(0, stockLen - trim - need), overflow: true });
+      continue;
+    }
+    let bestIdx = -1, bestLeft = Infinity;
+    for (let i = 0; i < bars.length; i++) {
+      if (bars[i].overflow) continue;
+      const leftAfter = (stockLen - bars[i].used) - need;
+      if (leftAfter >= 0 && leftAfter < bestLeft) { bestLeft = leftAfter; bestIdx = i; }
+    }
+    if (bestIdx >= 0) {
+      bars[bestIdx].cuts.push(p);
+      bars[bestIdx].used += need;
+      bars[bestIdx].rem = stockLen - bars[bestIdx].used;
+    } else {
+      bars.push({ cuts: [p], used: trim + need, rem: stockLen - (trim + need), overflow: false });
+    }
+  }
+
+  let netLen = 0, remnantLen = 0, wasteLen = 0;
+  bars.forEach(b => {
+    const barNet = b.cuts.reduce((s, c) => s + c.len, 0);
+    netLen += barNet;
+    const kerfAndTrim = b.used - barNet;
+    if (b.rem >= remnantMin) { b.remType = 'reusable'; remnantLen += b.rem; wasteLen += kerfAndTrim; }
+    else { b.remType = 'scrap'; wasteLen += kerfAndTrim + b.rem; }
+  });
+
+  const totalStockLen = bars.length * stockLen;
+  return { bars, netLen, totalStockLen, remnantLen, wasteLen, yieldPct: totalStockLen > 0 ? (netLen / totalStockLen) * 100 : 0 };
+}
+
+// ======================== 第 2 步：2D 拼窗 ========================
+let last2DLayout = null;
+let last2DTransform = { ox: 0, oy: 0, scale: 1 };
+
+function renderStep2Controls() {
+  const bar = document.getElementById('step2FaceBarWrap');
+  if (state.faces.length > 1) {
+    bar.innerHTML = `<span style="font-size:12px;color:var(--muted);flex-shrink:0">立面：</span>` +
+      state.faces.map((f, idx) => `
+        <button onclick="selectFace(${idx})" class="chip-btn ${idx === state.activeFaceIdx ? 'active' : ''}">
+          ${f.name} (${f.width}×${f.height})
+        </button>
+      `).join('');
+  } else {
+    const f = state.faces[0];
+    bar.innerHTML = `<div style="font-size:12px;color:var(--muted)">当前编辑：<strong style="color:var(--fg)">${f.name}</strong>（${f.width} × ${f.height} mm）</div>`;
+  }
+  updateCellInspector();
+}
+
+function selectFace(idx) {
+  state.activeFaceIdx = idx;
+  selectFirstLeaf();
+  renderStep2Controls();
+  draw2D();
+}
+
+function updateCellInspector() {
+  const face = state.faces[state.activeFaceIdx];
+  const layout = layoutFace(face);
+  const cell = layout.cells.find(c => c.id === state.selectedCellId) || layout.cells[0];
+  if (!cell) return;
+  state.selectedCellId = cell.id;
+  document.getElementById('selCellTitle').textContent = `${face.id}-${cell.label}`;
+  document.getElementById('selCellSize').textContent = `内空 ${Math.round(cell.w)} × ${Math.round(cell.h)} mm`;
+
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-celltype') === cell.node.type);
+  });
+
+  const ratioWrap = document.getElementById('ratioControl');
+  if (cell.parent) {
+    ratioWrap.classList.remove('hidden');
+    const pct = Math.round(cell.parent.ratio * 100);
+    document.getElementById('splitRatioSlider').value = pct;
+    document.getElementById('splitRatioVal').textContent = pct + '%';
+  } else {
+    ratioWrap.classList.add('hidden');
+  }
+}
+
+function draw2D() {
+  const canvas = document.getElementById('canvas2d');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width < 10) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const face = state.faces[state.activeFaceIdx];
+  const layout = layoutFace(face);
+  last2DLayout = layout;
+
+  const padL = 42, padR = 16, padT = 30, padB = 34;
+  const scale = Math.min((W - padL - padR) / face.width, (H - padT - padB) / face.height);
+  const drawW = face.width * scale, drawH = face.height * scale;
+  const ox = padL + (W - padL - padR - drawW) / 2;
+  const oy = padT + (H - padT - padB - drawH) / 2;
+  last2DTransform = { ox, oy, scale };
+
+  const px = v => ox + v * scale;
+  const py = v => oy + v * scale;
+
+  ctx.fillStyle = state.profileColor;
+  ctx.fillRect(ox, oy, drawW, drawH);
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(ox, oy, drawW, drawH);
+
+  layout.cells.forEach(c => {
+    const cx = px(c.x), cy = py(c.y), cw = c.w * scale, ch = c.h * scale;
+    const isSel = c.id === state.selectedCellId;
+
+    const grad = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
+    if (isSel) {
+      grad.addColorStop(0, 'rgba(37, 99, 235, 0.32)');
+      grad.addColorStop(1, 'rgba(14, 165, 233, 0.14)');
+    } else {
+      grad.addColorStop(0, 'rgba(125, 211, 252, 0.35)');
+      grad.addColorStop(1, 'rgba(224, 242, 254, 0.2)');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(cx, cy, cw, ch);
+
+    const t = c.node.type;
+    if (t === 'casement-l' || t === 'casement-r' || t === 'tilt') {
+      const sPad = Math.max(3, Math.min(7, cw * 0.08));
+      ctx.strokeStyle = state.profileColor;
+      ctx.lineWidth = Math.max(2.5, sPad * 0.65);
+      ctx.strokeRect(cx + sPad * 0.5, cy + sPad * 0.5, cw - sPad, ch - sPad);
+
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (t === 'casement-l' || t === 'tilt') {
+        ctx.moveTo(cx + sPad, cy + sPad);
+        ctx.lineTo(cx + cw - sPad, cy + ch / 2);
+        ctx.lineTo(cx + sPad, cy + ch - sPad);
+      } else {
+        ctx.moveTo(cx + cw - sPad, cy + sPad);
+        ctx.lineTo(cx + sPad, cy + ch / 2);
+        ctx.lineTo(cx + cw - sPad, cy + ch - sPad);
+      }
+      if (t === 'tilt') {
+        ctx.moveTo(cx + sPad, cy + ch - sPad);
+        ctx.lineTo(cx + cw / 2, cy + sPad);
+        ctx.lineTo(cx + cw - sPad, cy + ch - sPad);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#eab308';
+      const hx = (t === 'casement-r') ? (cx + sPad * 0.4) : (cx + cw - sPad * 0.95);
+      ctx.fillRect(hx, cy + ch / 2 - 6, 3, 12);
+    } else if (t === 'sliding') {
+      ctx.strokeStyle = state.profileColor;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(cx + 2.5, cy + 2.5, cw / 2, ch - 5);
+      ctx.strokeRect(cx + cw / 2 - 2.5, cy + 2.5, cw / 2, ch - 5);
+      ctx.fillStyle = '#0369a1';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⇄', cx + cw * 0.25, cy + ch * 0.34);
+      ctx.fillText('⇄', cx + cw * 0.75, cy + ch * 0.34);
+    }
+
+    if (isSel) {
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(cx + 1.5, cy + 1.5, cw - 3, ch - 3);
+    }
+
+    if (cw > 34 && ch > 28) {
+      const typeShort = { fixed: '固定', 'casement-l': '左开', 'casement-r': '右开', tilt: '内倒', sliding: '推拉' }[t] || '';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '600 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${c.label}${typeShort}`, cx + cw / 2, cy + ch / 2 - 6);
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px monospace';
+      ctx.fillText(`${Math.round(c.w)}×${Math.round(c.h)}`, cx + cw / 2, cy + ch / 2 + 7);
+    }
+  });
+
+  layout.mullions.forEach(m => {
+    ctx.fillStyle = state.profileColor;
+    ctx.fillRect(px(m.x), py(m.y), m.w * scale, m.h * scale);
+  });
+
+  drawDimLine(ctx, ox, oy - 12, ox + drawW, oy - 12, `宽 ${face.width}`, false);
+  drawDimLine(ctx, ox - 14, oy, ox - 14, oy + drawH, `高 ${face.height}`, true);
+}
+
+function drawDimLine(ctx, x1, y1, x2, y2, text, vertical) {
+  ctx.save();
+  ctx.strokeStyle = '#94a3b8';
+  ctx.fillStyle = '#334155';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.font = '11px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (!vertical) ctx.fillText(text, (x1 + x2) / 2, y1 - 8);
+  else {
+    ctx.translate(x1 - 12, (y1 + y2) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(text, 0, 0);
+  }
+  ctx.restore();
+}
+
+document.getElementById('canvas2d').addEventListener('click', (e) => {
+  if (!last2DLayout) return;
+  const rect = e.target.getBoundingClientRect();
+  const mx = (e.clientX - rect.left - last2DTransform.ox) / last2DTransform.scale;
+  const my = (e.clientY - rect.top - last2DTransform.oy) / last2DTransform.scale;
+  const hit = last2DLayout.cells.find(c => mx >= c.x && mx <= c.x + c.w && my >= c.y && my <= c.y + c.h);
+  if (hit) {
+    state.selectedCellId = hit.id;
+    updateCellInspector();
+    draw2D();
+  }
+});
+
+function applyFaceTemplate(tpl) {
+  state.faces[state.activeFaceIdx].root = buildTemplateTree(tpl);
+  selectFirstLeaf();
+  renderStep2Controls();
+  draw2D();
+}
+
+function findCellWithParent(node, parent, targetId) {
+  if (!node) return null;
+  if (node.id === targetId) return { node, parent };
+  if (node.split) return findCellWithParent(node.a, node, targetId) || findCellWithParent(node.b, node, targetId);
+  return null;
+}
+
+function splitSelected(dir) {
+  const face = state.faces[state.activeFaceIdx];
+  const hit = findCellWithParent(face.root, null, state.selectedCellId);
+  if (!hit || hit.node.split) return;
+  const newNode = splitNode(dir, 0.5, leaf(hit.node.type), leaf('fixed'));
+  if (!hit.parent) face.root = newNode;
+  else if (hit.parent.a === hit.node) hit.parent.a = newNode;
+  else hit.parent.b = newNode;
+  state.selectedCellId = newNode.a.id;
+  updateCellInspector();
+  draw2D();
+}
+
+function mergeParentOfSelected() {
+  const face = state.faces[state.activeFaceIdx];
+  const hit = findCellWithParent(face.root, null, state.selectedCellId);
+  if (!hit || !hit.parent) { showToast('已经是整面单格，无需合并'); return; }
+  const grand = findCellWithParent(face.root, null, hit.parent.id);
+  const merged = leaf(hit.node.type || 'fixed');
+  if (!grand || !grand.parent) face.root = merged;
+  else if (grand.parent.a === hit.parent) grand.parent.a = merged;
+  else grand.parent.b = merged;
+  state.selectedCellId = merged.id;
+  updateCellInspector();
+  draw2D();
+}
+
+function setSelectedType(type) {
+  const face = state.faces[state.activeFaceIdx];
+  const hit = findCellWithParent(face.root, null, state.selectedCellId);
+  if (!hit || hit.node.split) return;
+  hit.node.type = type;
+  updateCellInspector();
+  draw2D();
+}
+
+function onRatioSlide(val) {
+  const face = state.faces[state.activeFaceIdx];
+  const hit = findCellWithParent(face.root, null, state.selectedCellId);
+  if (!hit || !hit.parent) return;
+  hit.parent.ratio = Number(val) / 100;
+  document.getElementById('splitRatioVal').textContent = val + '%';
+  draw2D();
+  const cell = layoutFace(face).cells.find(c => c.id === state.selectedCellId);
+  if (cell) document.getElementById('selCellSize').textContent = `内空 ${Math.round(cell.w)} × ${Math.round(cell.h)} mm`;
+}
+
+// ======================== 第 3 步：纯 JS 3D 引擎 ========================
+function hexToRgb(hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function shadeColor(rgb, lightFactor, alpha = 1) {
+  return `rgba(${Math.min(255, Math.round(rgb[0] * lightFactor))},${Math.min(255, Math.round(rgb[1] * lightFactor))},${Math.min(255, Math.round(rgb[2] * lightFactor))},${alpha})`;
+}
+
+function computeFaceTransforms3D() {
+  const list = [];
+  let cx = 0, cz = 0, ang = 0;
+  for (const f of state.faces) {
+    const dx = Math.cos(ang), dz = Math.sin(ang);
+    list.push({ face: f, sx: cx, sz: cz, dx, dz, nx: -dz, nz: dx });
+    cx += dx * f.width;
+    cz += dz * f.width;
+    ang += (f.turnAfterDeg || 0) * Math.PI / 180;
+  }
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  list.forEach(item => {
+    const ex = item.sx + item.dx * item.face.width;
+    const ez = item.sz + item.dz * item.face.width;
+    minX = Math.min(minX, item.sx, ex); maxX = Math.max(maxX, item.sx, ex);
+    minZ = Math.min(minZ, item.sz, ez); maxZ = Math.max(maxZ, item.sz, ez);
+  });
+  const midX = (minX + maxX) / 2, midZ = (minZ + maxZ) / 2;
+  list.forEach(item => { item.sx -= midX; item.sz -= midZ; });
+  return { list, bounds: { minX: minX - midX, maxX: maxX - midX, minZ: minZ - midZ, maxZ: maxZ - midZ } };
+}
+
+function draw3D() {
+  const canvas = document.getElementById('canvas3d');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width < 10) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#dbeafe'); bgGrad.addColorStop(0.58, '#f1f5f9'); bgGrad.addColorStop(1, '#e2e8f0');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  const { list, bounds } = computeFaceTransforms3D();
+  const maxH = Math.max(...state.faces.map(f => f.height));
+  const sillY = 950;
+  const cy = sillY + maxH * 0.45;
+  const { yaw, pitch, dist } = state.cam;
+
+  const camX = Math.sin(yaw) * Math.cos(pitch) * dist;
+  const camY = cy + Math.sin(pitch) * dist;
+  const camZ = Math.cos(yaw) * Math.cos(pitch) * dist;
+
+  const fx = -camX, fy = cy - camY, fz = -camZ;
+  const fLen = Math.hypot(fx, fy, fz);
+  const fwd = [fx / fLen, fy / fLen, fz / fLen];
+  const rx = -fwd[2], ry = 0, rz = fwd[0];
+  const rLen = Math.hypot(rx, ry, rz) || 1;
+  const right = [rx / rLen, ry / rLen, rz / rLen];
+  const up = [
+    right[1] * fwd[2] - right[2] * fwd[1],
+    right[2] * fwd[0] - right[0] * fwd[2],
+    right[0] * fwd[1] - right[1] * fwd[0]
+  ];
+
+  const fov = Math.min(W, H) * 0.96;
+  const lightDir = [0.45, 0.72, 0.52];
+  const lLen = Math.hypot(...lightDir);
+  lightDir[0] /= lLen; lightDir[1] /= lLen; lightDir[2] /= lLen;
+
+  function project(p) {
+    const vx = p[0] - camX, vy = p[1] - camY, vz = p[2] - camZ;
+    const czp = vx * fwd[0] + vy * fwd[1] + vz * fwd[2];
+    if (czp < 80) return null;
+    const cxp = vx * right[0] + vy * right[1] + vz * right[2];
+    const cyp = vx * up[0] + vy * up[1] + vz * up[2];
+    return { x: W / 2 + (cxp / czp) * fov, y: H / 2 - (cyp / czp) * fov, z: czp };
+  }
+
+  const quads = [];
+  function pushQuad(pts, rgb, alpha = 1, stroke = null, zBias = 0) {
+    const pProj = pts.map(project);
+    if (pProj.some(p => !p)) return;
+    const u = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]];
+    const v = [pts[2][0] - pts[0][0], pts[2][1] - pts[0][1], pts[2][2] - pts[0][2]];
+    const nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0];
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    const ndotl = Math.abs((nx * lightDir[0] + ny * lightDir[1] + nz * lightDir[2]) / nLen);
+    const avgZ = (pProj[0].z + pProj[1].z + pProj[2].z + pProj[3].z) / 4 + zBias;
+    quads.push({ pProj, fill: shadeColor(rgb, 0.58 + 0.42 * ndotl, alpha), stroke, z: avgZ });
+  }
+
+  function pushLocalBox(item, u1, y1, n1, u2, y2, n2, rgb, alpha = 1, stroke = 'rgba(0,0,0,0.18)') {
+    const toW = (u, y, n) => [item.sx + item.dx * u + item.nx * n, y, item.sz + item.dz * u + item.nz * n];
+    const v000 = toW(u1, y1, n1), v100 = toW(u2, y1, n1), v110 = toW(u2, y2, n1), v010 = toW(u1, y2, n1);
+    const v001 = toW(u1, y1, n2), v101 = toW(u2, y1, n2), v111 = toW(u2, y2, n2), v011 = toW(u1, y2, n2);
+    pushQuad([v001, v101, v111, v011], rgb, alpha, stroke);
+    pushQuad([v100, v000, v010, v110], rgb, alpha, stroke);
+    pushQuad([v010, v110, v111, v011], rgb, alpha, stroke);
+    pushQuad([v001, v101, v100, v000], rgb, alpha, stroke);
+    pushQuad([v000, v001, v011, v010], rgb, alpha, stroke);
+    pushQuad([v101, v100, v110, v111], rgb, alpha, stroke);
+  }
+
+  const profileRgb = hexToRgb(state.profileColor);
+  const wallRgb = [214, 211, 204];
+  const floorRgb = [209, 179, 142];
+  const ceilingRgb = [232, 234, 238];
+  const glassRgb = [135, 206, 245];
+  const depth = 108;
+
+  if (state.showWalls) {
+    const fMinX = bounds.minX - 240, fMaxX = bounds.maxX + 240;
+    const fFrontZ = bounds.maxZ + 60, fBackZ = bounds.minZ - 1650;
+    pushQuad([[fMinX, 0, fFrontZ], [fMaxX, 0, fFrontZ], [fMaxX, 0, fBackZ], [fMinX, 0, fBackZ]], floorRgb, 0.92, 'rgba(0,0,0,0.12)', 40);
+    const topY = sillY + maxH + 10;
+    pushQuad([[fMinX, topY, fFrontZ + 110], [fMaxX, topY, fFrontZ + 110], [fMaxX, topY, fBackZ], [fMinX, topY, fBackZ]], ceilingRgb, 0.3, 'rgba(148,163,184,0.3)', 20);
+  }
+
+  list.forEach((item, idx) => {
+    const face = item.face;
+    const layout = layoutFace(face);
+    const fw = state.rules.frameW;
+    if (state.showWalls) pushLocalBox(item, 0, 0, -90, face.width, sillY, 90, wallRgb, 0.96, 'rgba(0,0,0,0.12)');
+    pushLocalBox(item, 0, sillY + face.height - fw, -depth / 2, face.width, sillY + face.height, depth / 2, profileRgb);
+    pushLocalBox(item, 0, sillY, -depth / 2, face.width, sillY + fw, depth / 2, profileRgb);
+    pushLocalBox(item, 0, sillY + fw, -depth / 2, fw, sillY + face.height - fw, depth / 2, profileRgb);
+    pushLocalBox(item, face.width - fw, sillY + fw, -depth / 2, face.width, sillY + face.height - fw, depth / 2, profileRgb);
+
+    if (idx < list.length - 1 && Math.abs(face.turnAfterDeg) > 1) {
+      pushLocalBox(item, face.width - 40, sillY, -65, face.width + 65, sillY + face.height, 65, profileRgb);
+    }
+
+    layout.mullions.forEach(m => {
+      const yTop = sillY + (face.height - m.y);
+      const yBot = sillY + (face.height - (m.y + m.h));
+      pushLocalBox(item, m.x, yBot, -depth / 2 + 6, m.x + m.w, yTop, depth / 2 - 6, profileRgb);
+    });
+
+    const radOpen = (state.openAngle * Math.PI) / 180;
+    layout.cells.forEach(c => {
+      const yTop = sillY + (face.height - c.y);
+      const yBot = sillY + (face.height - (c.y + c.h));
+      const t = c.node.type;
+      if (t === 'fixed' || t === 'sliding') {
+        const toW = (u, y, n) => [item.sx + item.dx * u + item.nx * n, y, item.sz + item.dz * u + item.nz * n];
+        pushQuad([toW(c.x, yBot, 0), toW(c.x + c.w, yBot, 0), toW(c.x + c.w, yTop, 0), toW(c.x, yTop, 0)], glassRgb, 0.36, 'rgba(255,255,255,0.45)');
+        if (t === 'sliding') pushLocalBox(item, c.x + c.w / 2 - 22, yBot, -22, c.x + c.w / 2 + 22, yTop, 22, profileRgb);
+      } else {
+        const hingeLeft = (t === 'casement-l' || t === 'tilt');
+        const hingeU = hingeLeft ? c.x : (c.x + c.w);
+        const dirSign = hingeLeft ? 1 : -1;
+        const rotPt = (du, y, dn) => {
+          const cosA = Math.cos(radOpen), sinA = Math.sin(radOpen);
+          const ru = hingeU + dirSign * (du * cosA - dn * sinA);
+          const rn = -depth * 0.25 - (du * sinA + dn * cosA);
+          return [item.sx + item.dx * ru + item.nx * rn, y, item.sz + item.dz * ru + item.nz * rn];
+        };
+        const sb = 46, sw = c.w;
+        const addBar = (u1, y1, u2, y2) => pushQuad([rotPt(u1, y1, 0), rotPt(u2, y1, 0), rotPt(u2, y2, 0), rotPt(u1, y2, 0)], profileRgb, 0.98, 'rgba(0,0,0,0.22)', -2);
+        addBar(0, yBot, sw, yBot + sb);
+        addBar(0, yTop - sb, sw, yTop);
+        addBar(0, yBot + sb, sb, yTop - sb);
+        addBar(sw - sb, yBot + sb, sw, yTop - sb);
+        pushQuad([rotPt(sb, yBot + sb, 0), rotPt(sw - sb, yBot + sb, 0), rotPt(sw - sb, yTop - sb, 0), rotPt(sb, yTop - sb, 0)], glassRgb, 0.42, 'rgba(255,255,255,0.55)', -1);
+        const hy = (yBot + yTop) / 2;
+        pushQuad([rotPt(sw - 34, hy - 55, 8), rotPt(sw - 14, hy - 55, 8), rotPt(sw - 14, hy + 55, 8), rotPt(sw - 34, hy + 55, 8)], [234, 179, 8], 1, 'rgba(0,0,0,0.4)', -4);
+      }
+    });
+  });
+
+  quads.sort((a, b) => b.z - a.z);
+  for (const q of quads) {
+    ctx.beginPath();
+    ctx.moveTo(q.pProj[0].x, q.pProj[0].y);
+    ctx.lineTo(q.pProj[1].x, q.pProj[1].y);
+    ctx.lineTo(q.pProj[2].x, q.pProj[2].y);
+    ctx.lineTo(q.pProj[3].x, q.pProj[3].y);
+    ctx.closePath();
+    ctx.fillStyle = q.fill;
+    ctx.fill();
+    if (q.stroke) { ctx.strokeStyle = q.stroke; ctx.lineWidth = 0.8; ctx.stroke(); }
+  }
+
+  const normYaw = ((yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const isInside = normYaw > Math.PI * 0.5 && normYaw < Math.PI * 1.5;
+  document.getElementById('viewBadge3d').textContent = (isInside ? '室内向外看' : '室外向内看') + ' · 单指拖动旋转';
+}
+
+(function bind3DEvents() {
+  const c = document.getElementById('canvas3d');
+  let dragging = false, lx = 0, ly = 0;
+  c.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    state.cam.yaw -= (e.clientX - lx) * 0.01;
+    state.cam.pitch = Math.max(-0.35, Math.min(1.25, state.cam.pitch + (e.clientY - ly) * 0.008));
+    lx = e.clientX; ly = e.clientY;
+    draw3D();
+  });
+  c.addEventListener('pointerup', () => { dragging = false; });
+})();
+
+function zoom3d(factor) { state.cam.dist = Math.max(2400, Math.min(13000, state.cam.dist * factor)); draw3D(); }
+function setCameraView(v) {
+  if (v === 'outside') { state.cam.yaw = 0.35; state.cam.pitch = 0.20; }
+  if (v === 'inside') { state.cam.yaw = Math.PI + 0.28; state.cam.pitch = 0.16; }
+  if (v === 'top') { state.cam.yaw = 0.15; state.cam.pitch = 1.15; }
+  draw3D();
+}
+function toggleWalls() {
+  state.showWalls = !state.showWalls;
+  document.getElementById('wallToggleBtn').textContent = state.showWalls ? '隐藏墙体' : '显示墙体';
+  draw3D();
+}
+function setOpenAngle(val) {
+  state.openAngle = Number(val);
+  document.getElementById('openAngleVal').textContent = val + '°';
+  draw3D();
+}
+function setPreviewMode(mode) {
+  state.previewMode = mode;
+  document.getElementById('mode3dBtn').classList.toggle('active', mode === '3d');
+  document.getElementById('modePhotoBtn').classList.toggle('active', mode === 'photo');
+  document.getElementById('wrap3d').classList.toggle('hidden', mode !== '3d');
+  document.getElementById('wrapPhoto').classList.toggle('hidden', mode !== 'photo');
+  if (mode === '3d') draw3D(); else drawPhotoOverlay();
+}
+
+function drawPhotoOverlay() {
+  const canvas = document.getElementById('canvasPhoto');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width < 10) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+
+  if (state.photoImg) {
+    const img = state.photoImg;
+    const s = Math.max(W / img.width, H / img.height);
+    ctx.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s);
+  } else {
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+    sky.addColorStop(0, '#60a5fa'); sky.addColorStop(1, '#dbeafe');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(W * 0.14, H * 0.36, W * 0.16, H * 0.42);
+    ctx.fillRect(W * 0.42, H * 0.28, W * 0.22, H * 0.5);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 0, W, H * 0.16);
+    ctx.fillRect(0, 0, W * 0.12, H);
+    ctx.fillRect(W * 0.88, 0, W * 0.12, H);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(0, H * 0.78, W, H * 0.22);
+    ctx.fillStyle = '#334155';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('模拟阳台实景（点下方按钮可换真实照片）', 12, 22);
+  }
+
+  const q = state.photoQuad.map(p => ({ x: p.x * W, y: p.y * H }));
+  const bilerp = (u, v) => {
+    const tx = q[0].x * (1 - u) + q[1].x * u, ty = q[0].y * (1 - u) + q[1].y * u;
+    const bx = q[3].x * (1 - u) + q[2].x * u, by = q[3].y * (1 - u) + q[2].y * u;
+    return { x: tx * (1 - v) + bx * v, y: ty * (1 - v) + by * v };
+  };
+  const drawQuadUv = (u1, v1, u2, v2, fill, stroke, lw = 1) => {
+    const p1 = bilerp(u1, v1), p2 = bilerp(u2, v1), p3 = bilerp(u2, v2), p4 = bilerp(u1, v2);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  };
+
+  const face = state.faces[state.activeFaceIdx];
+  const layout = layoutFace(face);
+  drawQuadUv(0, 0, 1, 1, 'rgba(186,230,253,0.34)', state.profileColor, 5);
+  layout.mullions.forEach(m => drawQuadUv(m.x / face.width, m.y / face.height, (m.x + m.w) / face.width, (m.y + m.h) / face.height, state.profileColor, null));
+  layout.cells.forEach(c => {
+    if (c.node.type !== 'fixed') drawQuadUv(c.x / face.width, c.y / face.height, (c.x + c.w) / face.width, (c.y + c.h) / face.height, null, state.profileColor, 2.5);
+  });
+
+  q.forEach(pt => {
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#10b981'; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+  });
+}
+
+(function bindPhotoEvents() {
+  const c = document.getElementById('canvasPhoto');
+  let dragIdx = -1;
+  c.addEventListener('pointerdown', e => {
+    const rect = c.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    dragIdx = state.photoQuad.findIndex(p => Math.hypot(p.x * rect.width - mx, p.y * rect.height - my) < 24);
+    if (dragIdx >= 0) c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener('pointermove', e => {
+    if (dragIdx < 0) return;
+    const rect = c.getBoundingClientRect();
+    state.photoQuad[dragIdx] = {
+      x: Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width)),
+      y: Math.max(0.02, Math.min(0.98, (e.clientY - rect.top) / rect.height))
+    };
+    drawPhotoOverlay();
+  });
+  c.addEventListener('pointerup', () => { dragIdx = -1; });
+})();
+
+function handlePhotoUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => { state.photoImg = img; drawPhotoOverlay(); };
+  img.src = URL.createObjectURL(file);
+}
+function resetPhotoOverlay() {
+  state.photoQuad = [{ x: 0.14, y: 0.18 }, { x: 0.86, y: 0.18 }, { x: 0.86, y: 0.78 }, { x: 0.14, y: 0.78 }];
+  drawPhotoOverlay();
+}
+
+// ======================== 第 4 步：算料与下料渲染 ========================
+let lastComputed = null;
+
+function renderStep4Results(res) {
+  lastComputed = res;
+  const stockLen = state.rules.stockLen;
+
+  document.getElementById('kpiBars').textContent = `${res.summary.bars} 支`;
+  document.getElementById('kpiYield').textContent = `${res.summary.yieldPct.toFixed(1)}%`;
+  document.getElementById('kpiGlassSummary').textContent = `${res.totalGlassCount}块 · ${res.totalGlassArea.toFixed(2)}㎡`;
+  document.getElementById('kpiRemWaste').textContent = `${(res.summary.remnantLen / 1000).toFixed(2)}m / ${(res.summary.wasteLen / 1000).toFixed(2)}m`;
+
+  document.getElementById('panel_cutting').innerHTML = res.cuttingResults.map(g => {
+    const barsHtml = g.bars.map((b, i) => {
+      const segsHtml = b.cuts.map(c => {
+        const pct = Math.max(4, (c.len / stockLen) * 100);
+        return `<div class="cut-seg mono" style="width:${pct}%;background:${g.color}" title="${c.tag} ${c.len}mm">${pct > 13 ? c.len : ''}</div>`;
+      }).join('');
+      const remPct = Math.max(0, (b.rem / stockLen) * 100);
+      const remBg = b.remType === 'reusable' ? 'rgba(37,99,235,0.14)' : 'rgba(217,119,6,0.2)';
+      const remColor = b.remType === 'reusable' ? 'var(--link)' : 'var(--warning)';
+      const remLabel = b.remType === 'reusable' ? `余料 ${b.rem}mm` : `料头 ${b.rem}mm`;
+      const cutsDesc = b.cuts.map(c => `${c.tag} ${c.len}`).join(' + ');
+
+      return `
+        <div class="cut-item">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px">
+            <span class="mono" style="font-weight:700">第${i + 1}支 (${stockLen / 1000}m)</span>
+            <span class="mono" style="color:${remColor};font-weight:600">${remLabel}</span>
+          </div>
+          <div class="cut-track">
+            ${segsHtml}
+            ${remPct > 1 ? `<div class="cut-rem mono" style="background:${remBg}">${remPct > 12 ? b.rem : ''}</div>` : ''}
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--muted);line-height:1.4">${cutsDesc}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="width:10px;height:10px;border-radius:3px;background:${g.color};display:inline-block"></span>
+            <strong style="font-size:13px">${g.name}</strong>
+            <span style="font-size:11px;padding:1px 6px;border-radius:6px;background:var(--content);color:var(--muted)">${g.angle}</span>
+          </div>
+          <span class="mono" style="font-size:12px"><strong>${g.bars.length}支</strong> · ${g.yieldPct.toFixed(0)}%</span>
+        </div>
+        <div>${barsHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('panel_glass').innerHTML = res.glassList.map(g => `
+    <div class="glass-card">
+      <div style="min-width:0">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="mono" style="font-size:12px;font-weight:700;color:var(--primary)">${g.code}</span>
+          <span style="font-size:12px;font-weight:600">${g.faceName} · ${g.typeName}</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">${g.formula}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="mono" style="font-size:15px;font-weight:700">${g.w} × ${g.h}</div>
+        <div class="mono" style="font-size:11px;color:var(--muted)">${g.qty}块 · ${g.area.toFixed(2)}㎡</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function switchResultTab(tab) {
+  state.resultTab = tab;
+  document.querySelectorAll('.rtab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-rtab') === tab);
+  });
+  document.getElementById('panel_cutting').classList.toggle('hidden', tab !== 'cutting');
+  document.getElementById('panel_glass').classList.toggle('hidden', tab !== 'glass');
+  document.getElementById('panel_rules').classList.toggle('hidden', tab !== 'rules');
+}
+
+function onRuleChange() {
+  state.rules.frameW = Math.max(20, Number(document.getElementById('r_frameW').value) || 55);
+  state.rules.mullionW = Math.max(20, Number(document.getElementById('r_mullionW').value) || 50);
+  state.rules.sashAdd = Number(document.getElementById('r_sashAdd').value) || 0;
+  state.rules.fixedGlassAdd = Number(document.getElementById('r_fixedGlassAdd').value) || 0;
+  state.rules.sashGlassDeduct = Math.max(0, Number(document.getElementById('r_sashGlassDeduct').value) || 104);
+  state.rules.stockLen = Math.max(2000, Number(document.getElementById('r_stockLen').value) || 6000);
+  state.rules.kerf = Math.max(0, Number(document.getElementById('r_kerf').value) || 4);
+  state.rules.remnantMin = Math.max(100, Number(document.getElementById('r_remnantMin').value) || 400);
+  renderStep4Results(computeBOMAndCutting());
+  showToast('规则已更新，算料结果已重算');
+}
+
+function resetRules() {
+  state.rules = { ...DEFAULT_RULES };
+  Object.keys(DEFAULT_RULES).forEach(k => {
+    const el = document.getElementById('r_' + k);
+    if (el) el.value = DEFAULT_RULES[k];
+  });
+  renderStep4Results(computeBOMAndCutting());
+  showToast('已恢复默认演示参数');
+}
+
+function copyWorkOrder() {
+  const r = lastComputed || computeBOMAndCutting();
+  const lines = [
+    `【门窗下料加工单】`,
+    `颜色：${state.profileColorName} | 整料：${state.rules.stockLen}mm | 锯缝：${state.rules.kerf}mm`,
+    `尺寸：` + state.faces.map(f => `${f.name} ${f.width}×${f.height}mm`).join('；'),
+    `总计：需整料 ${r.summary.bars} 支（出材率 ${r.summary.yieldPct.toFixed(1)}%），玻璃 ${r.totalGlassCount} 块 (${r.totalGlassArea.toFixed(2)}㎡)`,
+    ``,
+    `一、玻璃清单：`,
+    ...r.glassList.map(g => `${g.code}(${g.typeName}): ${g.w}×${g.h}mm ×${g.qty}`),
+    ``,
+    `二、整料切割方案：`
+  ];
+  r.cuttingResults.forEach(g => {
+    lines.push(`[${g.name} · 共${g.bars.length}支]`);
+    g.bars.forEach((b, i) => {
+      lines.push(`  第${i + 1}支：${b.cuts.map(c => `${c.len}(${c.tag})`).join(' + ')} | 剩${b.rem}mm`);
+    });
+  });
+  const text = lines.join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast('已复制加工单，可直接粘贴发微信')).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast('已复制加工单，可直接粘贴发微信');
+  } catch (e) {
+    showToast('请长按下方明细手动复制');
+  }
+  document.body.removeChild(ta);
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = '0'; }, 2200);
+}
+
+window.addEventListener('resize', () => {
+  if (state.step === 2) draw2D();
+  if (state.step === 3) { if (state.previewMode === '3d') draw3D(); else drawPhotoOverlay(); }
+});
+
+applyPreset('flat');
+</script>
+</body>
+</html>
