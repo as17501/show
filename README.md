@@ -11,6 +11,7 @@
 | 苹果里面有什么？ | 互动演示 | `projects/apple-explorer/index.html` |
 | 自由反弹 | 小游戏 | `projects/freeform-breaker/index.html` |
 | 门窗算料助手 | 小工具 | `projects/window-demo/index.html` |
+| 水管工 · 限时放水 | 小游戏 | `projects/plumber-flow/index.html` |
 
 首页提供分类筛选、关键词搜索、随机打开一个作品。点击卡片进入作品，每个作品顶部都有返回作品集的入口。没有 JavaScript 时，首页仍显示两个初始作品的直接链接（作品本身需要 JavaScript）。
 

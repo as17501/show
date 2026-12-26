@@ -41,12 +41,13 @@ const server = http.createServer(async (req, res) => {
       await page.goto(base);
       await page.waitForLoadState('networkidle');
       assert.equal(await page.title(), '小小作品集 · SHOW');
-      assert.equal(await page.locator('.project-card:visible').count(), 3);
-      assert.equal(await page.locator('#total-count').innerText(), '03');
+      assert.equal(await page.locator('.project-card:visible').count(), 4);
+      assert.equal(await page.locator('#total-count').innerText(), '04');
       assert(await page.locator('.project-image').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)));
       await page.locator('[data-filter="game"]').click();
-      assert.equal(await page.locator('.project-card:visible').count(), 1);
-      assert.match(await page.locator('.project-card:visible').innerText(), /自由反弹/);
+      assert.equal(await page.locator('.project-card:visible').count(), 2);
+      assert.match(await page.locator('.project-card:visible').first().innerText(), /自由反弹/);
+      assert.match(await page.locator('.project-card:visible').nth(1).innerText(), /水管工/);
       assert.equal(await page.locator('[data-filter="game"]').getAttribute('aria-pressed'), 'true');
       await page.locator('[data-filter="demo"]').click();
       assert.match(await page.locator('.project-card:visible').innerText(), /苹果里面/);
@@ -54,7 +55,7 @@ const server = http.createServer(async (req, res) => {
       assert.equal(await page.locator('.project-card:visible').count(), 1);
       assert.match(await page.locator('.project-card:visible').innerText(), /门窗算料助手/);
       await page.locator('[data-filter="all"]').click();
-      assert.equal(await page.locator('.project-card:visible').count(), 3);
+      assert.equal(await page.locator('.project-card:visible').count(), 4);
       await page.keyboard.press('/');
       assert(await page.locator('#project-search').evaluate(el => el === document.activeElement));
       await page.locator('#project-search').fill('苹果');
@@ -98,17 +99,17 @@ const server = http.createServer(async (req, res) => {
       await page.getByRole('link', { name: '← 返回小小作品集' }).click();
       assert.equal(page.url(), base);
       await page.locator('#random-project').click();
-      assert([base + 'projects/apple-explorer/', base + 'projects/freeform-breaker/', base + 'projects/window-demo/'].includes(page.url()));
+      assert([base + 'projects/apple-explorer/', base + 'projects/freeform-breaker/', base + 'projects/window-demo/', base + 'projects/plumber-flow/'].includes(page.url()));
       console.log(`PASS: ${prefix} navigation, filters, search, empty state, random, apple WebGL controls, game start/pause/resume, return links`);
     }
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: width >= 768 ? 1050 : 844 });
-      for (const route of ['', 'projects/apple-explorer/', 'projects/freeform-breaker/']) {
+      for (const route of ['', 'projects/apple-explorer/', 'projects/freeform-breaker/', 'projects/plumber-flow/']) {
         await page.goto(origin + '/show/' + route);
         await page.waitForLoadState('networkidle');
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Overflow at ${width}: ${route}`);
         if (width === 1440 || width === 390) {
-          const name = route.includes('apple') ? 'apple' : route.includes('breaker') ? 'breaker' : 'home';
+          const name = route.includes('apple') ? 'apple' : route.includes('breaker') ? 'breaker' : route.includes('plumber') ? 'plumber' : 'home';
           await page.screenshot({ path: path.join(artifacts, `${name}-${width}.png`), fullPage: true });
         }
       }
@@ -151,10 +152,25 @@ const server = http.createServer(async (req, res) => {
     assert.match(await winPage.locator('#kpiBars').innerText(), /支/);
     await winPage.close();
     console.log('PASS: window-demo 4-step workflow');
+    // 验证水管工手机单屏交互与抽屉暂停
+    const plumberPage = await context.newPage({ viewport: { width: 390, height: 844 } });
+    await plumberPage.goto(origin + '/show/projects/plumber-flow/');
+    await plumberPage.waitForLoadState('networkidle');
+    assert.equal(await plumberPage.locator('#hudLevel').innerText(), '1');
+    await plumberPage.locator('#btnOpenSheet').click();
+    await plumberPage.locator('.tier-card[data-jump="5"]').click();
+    assert.equal(await plumberPage.locator('#hudLevel').innerText(), '5');
+    assert.equal(await plumberPage.locator('#badgeTier').innerText(), '进阶');
+    await plumberPage.locator('#btnFast').click();
+    await plumberPage.waitForTimeout(120);
+    await plumberPage.getByRole('link', { name: '← 返回小小作品集' }).click();
+    assert.equal(plumberPage.url(), origin + '/show/');
+    await plumberPage.close();
+    console.log('PASS: plumber-flow mobile layout, difficulty drawer, and return link');
     const noJS = await browser.newContext({ javaScriptEnabled: false });
     const fallback = await noJS.newPage();
     await fallback.goto(origin + '/show/');
-    assert.equal(await fallback.locator('noscript a:visible').count(), 3);
+    assert.equal(await fallback.locator('noscript a:visible').count(), 4);
     assert(await fallback.locator('#collection-toolbar').isHidden());
     await noJS.close();
     assert.deepEqual(errors, [], 'No browser runtime/console errors');

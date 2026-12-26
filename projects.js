@@ -45,4 +45,18 @@ window.SHOW_PROJECTS = [
     action: '打开工具',
     note: '门窗门店手机端提效原型',
   },
+  {
+    id: 'plumber-flow',
+    title: '水管工 · 限时放水',
+    subtitle: 'PLUMBER FLOW',
+    description: '诺基亚经典接水管：只有直管、弯管与上下独立的立交十字。在倒计时开闸前争分夺秒接通水路！',
+    category: 'game',
+    tags: ['接水管', '立交十字', '手机竖屏单手'],
+    href: './projects/plumber-flow/',
+    image: './assets/previews/plumber-flow.jpg',
+    imageAlt: '深色工业管道棋盘，蓝光水流正穿过立交十字管向终点水箱推进',
+    theme: 'breaker',
+    action: '来玩一局',
+    note: '致敬诺基亚时代的经典手感',
+  },
 ];

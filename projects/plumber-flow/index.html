@@ -1,0 +1,2470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="诺基亚经典风格接水管小游戏：直管、弯管与立交十字（上下左右独立不通），限时倒计时放水与锯齿形递进难度。" />
+  <title>水管工 · 限时放水 · SHOW</title>
+  <link rel="stylesheet" href="../../assets/project-nav.css" />
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131d31;
+      --card-elev: #192640;
+      --border: #253652;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #0ea5e9;
+      --primary-fg: #ffffff;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+
+    /* 适配作品集顶栏融入暗色工业主题 */
+    .show-project-nav {
+      flex-shrink: 0;
+      background: #10192b;
+      color: #a7c4b5;
+      border-bottom: 1px solid #1f2f49;
+    }
+    .show-project-nav > span { color: #6e8599; }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    canvas {
+      touch-action: none;
+      display: block;
+      cursor: pointer;
+      border-radius: 12px;
+    }
+
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+    /* 主单屏容器 */
+    .app-shell {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+    }
+
+    /* 顶部 HUD */
+    .hud {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .level-label { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+    .level-num { color: var(--primary); }
+
+    .tier-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(14, 165, 233, 0.16);
+      color: #38bdf8;
+      line-height: 1.2;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+
+    .phase-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .phase-label {
+      font-size: 12px;
+      color: var(--muted);
+      display: none;
+    }
+    @media (min-width: 440px) {
+      .phase-label { display: inline; }
+    }
+
+    .timer-val {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .icon-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--fg);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 75ms linear;
+    }
+
+    .meta-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta-strong { color: var(--fg); font-weight: 600; }
+    .meta-cross { color: #38bdf8; font-weight: 600; }
+    .meta-lock { color: var(--warning); font-weight: 600; }
+
+    /* 中央棋盘舞台 */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0;
+      position: relative;
+    }
+
+    .board-wrap {
+      position: relative;
+      padding: 6px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+
+    .toast-tip {
+      margin-top: 8px;
+      max-width: 100%;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 结算浮层 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 10;
+    }
+
+    .overlay-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 16px;
+      max-width: 290px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .overlay-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto;
+      border-radius: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .overlay-title { margin: 0; font-size: 17px; font-weight: 700; }
+    .overlay-desc { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    .overlay-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-size: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+
+    .overlay-stat-label { color: var(--muted); font-size: 11px; }
+    .overlay-stat-val { font-weight: 700; font-size: 14px; margin-top: 2px; }
+
+    .overlay-btns { display: flex; flex-direction: column; gap: 8px; }
+    .overlay-sub-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .btn-primary-full {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .btn-sec {
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* 底部拇指操控坞 */
+    .dock {
+      flex-shrink: 0;
+      padding-top: 4px;
+      display: grid;
+      grid-template-columns: 1.65fr 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .dock-btn {
+      height: 48px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .dock-btn-fast {
+      flex-direction: row;
+      gap: 6px;
+      background: var(--primary);
+      border-color: transparent;
+      color: var(--primary-fg);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 0 10px;
+    }
+
+    .dock-sub { font-size: 11px; color: var(--muted); line-height: 1; }
+    .dock-main { font-size: 12px; font-weight: 600; line-height: 1; }
+
+    /* 底部滑出抽屉 */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transition: opacity 0.2s ease;
+    }
+
+    .sheet-panel {
+      width: 100%;
+      max-width: 540px;
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 16px max(22px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.45);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sheet-hidden {
+      pointer-events: none;
+      opacity: 0;
+    }
+    .sheet-hidden .sheet-panel {
+      transform: translateY(100%);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-title-wrap { display: flex; align-items: center; gap: 8px; }
+    .sheet-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .pause-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .section-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+
+    .tier-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tier-card {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .tier-card.active {
+      border-color: var(--primary);
+      background: rgba(14, 165, 233, 0.14);
+    }
+    .tier-card-top { display: flex; align-items: center; justify-content: space-between; }
+    .tier-card-name { font-weight: 700; font-size: 14px; }
+    .tier-card-size { font-size: 11px; color: var(--muted); }
+    .tier-card-desc { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .kpi-box {
+      padding: 8px 4px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+    .legend-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      line-height: 1.55;
+    }
+    .legend-box strong { color: var(--fg); }
+    .legend-box p { margin: 0; }
+
+    /* 动效与按压手感 */
+    .btn-tactile {
+      transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-tactile:active { transform: scale(0.94); }
+
+    @keyframes pulse-fast {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(1.05); }
+    }
+    .animate-pulse-fast { animation: pulse-fast 0.55s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <nav class="show-project-nav" aria-label="作品集导航">
+    <a href="../../">← 返回小小作品集</a>
+    <span>SHOW / 保持好奇，慢慢创造。</span>
+  </nav>
+
+  <div class="app-shell">
+    <!-- 1. 顶部极简 HUD -->
+    <header class="hud">
+      <div class="hud-row">
+        <button id="btnOpenSheet" class="pill-btn btn-tactile" type="button" aria-label="切换难度和查看说明">
+          <span class="level-label">第 <span id="hudLevel" class="mono level-num">1</span> 关</span>
+          <span id="badgeTier" class="tier-badge">入门</span>
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" style="color:var(--muted)">
+            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+          </svg>
+        </button>
+
+        <div class="timer-pill">
+          <span id="hudPhaseDot" class="phase-dot"></span>
+          <span id="hudPhaseLabel" class="phase-label">倒计时</span>
+          <span id="hudTimer" class="mono timer-val">16.0s</span>
+        </div>
+
+        <div class="icon-actions">
+          <button id="btnSound" class="icon-btn btn-tactile" type="button" title="开关音效" aria-label="开关音效">
+            <svg id="iconSoundOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="iconSoundOff" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <button id="btnMenu" class="icon-btn btn-tactile" type="button" title="难度与图例" aria-label="菜单">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div id="progressBar" class="progress-fill"></div>
+      </div>
+
+      <div class="meta-strip">
+        <div class="meta-left">
+          <span id="hudSize" class="mono meta-strong">5×5</span>
+          <span>通水 <span id="hudFlowed" class="mono meta-strong">0</span>/<span id="hudRefLen" class="mono">0</span></span>
+          <span id="pillCross" class="meta-cross hidden">立交×<span id="hudCrossNum">0</span></span>
+          <span id="pillLock" class="meta-lock hidden">锁管×<span id="hudLockNum">0</span></span>
+        </div>
+        <div class="mono">分 <span id="hudScore" class="meta-strong">0</span></div>
+      </div>
+    </header>
+
+    <!-- 2. 中央棋盘舞台 -->
+    <main id="stage" class="stage">
+      <div id="boardWrap" class="board-wrap">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 胜利 / 失败 结算浮层 -->
+        <div id="overlay" class="overlay hidden">
+          <div class="overlay-card">
+            <div id="overlayIcon" class="overlay-icon"></div>
+            <div>
+              <h2 id="overlayTitle" class="overlay-title"></h2>
+              <p id="overlayDesc" class="overlay-desc"></p>
+            </div>
+            <div id="overlayStats" class="overlay-stats"></div>
+            <div class="overlay-btns">
+              <button id="btnOverlayPrimary" class="btn-primary-full btn-tactile" type="button"></button>
+              <div class="overlay-sub-btns">
+                <button id="btnOverlayRetry" class="btn-sec btn-tactile" type="button">重玩本关</button>
+                <button id="btnOverlayNew" class="btn-sec btn-tactile" type="button">换张新图</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="toastTip" class="toast-tip">点管道顺时针转 90°，在水流到断口前接通终点！</div>
+    </main>
+
+    <!-- 3. 底部拇指操控坞 -->
+    <footer class="dock">
+      <button id="btnFast" class="dock-btn dock-btn-fast btn-tactile" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0">
+          <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+        </svg>
+        <span id="btnFastText">立即开闸</span>
+      </button>
+
+      <button id="btnHint" class="dock-btn btn-tactile" type="button">
+        <span class="dock-main">提示</span>
+        <span class="dock-sub mono">剩 <span id="hudHints">2</span></span>
+      </button>
+
+      <button id="btnRetry" class="dock-btn btn-tactile" type="button" title="按 R 重玩本关">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span class="dock-sub">重玩</span>
+      </button>
+
+      <button id="btnNewMap" class="dock-btn btn-tactile" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 3 21 3 21 8" />
+          <line x1="4" y1="20" x2="21" y2="3" />
+          <polyline points="21 16 21 21 16 21" />
+          <line x1="15" y1="15" x2="21" y2="21" />
+          <line x1="4" y1="4" x2="9" y2="9" />
+        </svg>
+        <span class="dock-sub">换图</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- 4. 底部滑出抽屉（难度切换 / 战绩 / 图例；打开自动暂停） -->
+  <div id="sheet" class="sheet-backdrop sheet-hidden">
+    <div id="sheetPanel" class="sheet-panel">
+      <div class="sheet-head">
+        <div class="sheet-title-wrap">
+          <h2 class="sheet-title">难度与说明</h2>
+          <span class="pause-tag">已暂停</span>
+        </div>
+        <button id="btnCloseSheet" class="btn-sec btn-tactile" type="button">继续游戏</button>
+      </div>
+
+      <div>
+        <div class="section-label">切换难度档位</div>
+        <div class="tier-grid">
+          <button data-jump="1" class="tier-card btn-tactile" type="button">
+            <div class="tier-card-top"><span class="tier-card-name">入门</span><span class="tier-card-size mono">5×5~6×6</span></div>
+            <div class="tier-card-desc">慢流速 · 熟悉手感</div>
+          </button>
+          <button data-jump="5" class="tier-card btn-tactile" type="button">
+            <div class="tier-card-top"><span class="tier-card-name">进阶</span><span class="tier-card-size mono">6×6~7×7</span></div>
+            <div class="tier-card-desc">双穿立交 · 锈铁锁管</div>
+          </button>
+          <button data-jump="9" class="tier-card btn-tactile" type="button">
+            <div class="tier-card-top"><span class="tier-card-name">烧脑</span><span class="tier-card-size mono">7×7~8×8</span></div>
+            <div class="tier-card-desc">双立交 · 钢板封路</div>
+          </button>
+          <button data-jump="13" class="tier-card btn-tactile" type="button">
+            <div class="tier-card-top"><span class="tier-card-name">地狱 / 无尽</span><span class="tier-card-size mono">8×8</span></div>
+            <div class="tier-card-desc">极速放水 · 多重立交</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-label">难度分</div><div id="shDiff" class="kpi-val mono">--</div></div>
+        <div class="kpi-box"><div class="kpi-label">流速/格</div><div id="shSpeed" class="kpi-val mono">--</div></div>
+        <div class="kpi-box"><div class="kpi-label">最高关</div><div id="shBest" class="kpi-val mono">1</div></div>
+        <div class="kpi-box"><div class="kpi-label">最高连胜</div><div id="shStreak" class="kpi-val mono">0</div></div>
+      </div>
+
+      <div class="legend-box">
+        <div><strong>玩法与部件说明</strong></div>
+        <p><strong>╬ 立交十字</strong>：横桥跨过竖管，左右与上下完全独立不通，可垂直穿过两次。</p>
+        <p><strong>🔒 锈铁锁管</strong>：铜色铆钉固定不可旋转，水路必须配合它的朝向通行。</p>
+        <p><strong>■ 钢板障碍</strong>：封死捷径，迫使水路绕道或走立交。</p>
+        <p><strong>⚡ 加速放水</strong>：拼好后点左下角大按钮（或按空格/0键）3.5× 加速，通关有额外加分。</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==========================
+  // 1. 方向与管道模型
+  // ==========================
+  const UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3;
+  const DR = [-1, 0, 1, 0];
+  const DC = [0, 1, 0, -1];
+  const opp = (d) => (d + 2) & 3;
+
+  const TYPE = {
+    EMPTY: 'empty',
+    STRAIGHT: 'straight',
+    BEND: 'bend',
+    CROSS: 'cross',
+    SOURCE: 'source',
+    DRAIN: 'drain',
+    BLOCK: 'block'
+  };
+
+  function getExitDir(tile, enterDir) {
+    if (tile.type === TYPE.STRAIGHT) {
+      const a = tile.rot & 3;
+      const b = (tile.rot + 2) & 3;
+      if (enterDir === a) return b;
+      if (enterDir === b) return a;
+      return -1;
+    }
+    if (tile.type === TYPE.BEND) {
+      const a = tile.rot & 3;
+      const b = (tile.rot + 1) & 3;
+      if (enterDir === a) return b;
+      if (enterDir === b) return a;
+      return -1;
+    }
+    if (tile.type === TYPE.CROSS) {
+      return opp(enterDir);
+    }
+    if (tile.type === TYPE.DRAIN) {
+      return enterDir === tile.drainEnterDir ? -2 : -1;
+    }
+    return -1;
+  }
+
+  function isChannelUsed(tile, enterDir) {
+    if (tile.water.length === 0) return false;
+    if (tile.type !== TYPE.CROSS) return true;
+    const isVert = (enterDir === UP || enterDir === DOWN);
+    return tile.water.some(seg => {
+      const segVert = (seg.enterDir === UP || seg.enterDir === DOWN);
+      return segVert === isVert;
+    });
+  }
+
+  function easeOutBack(t) {
+    const c1 = 1.15;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  // ==========================
+  // 2. 锯齿形难度配置
+  // ==========================
+  function getLevelConfig(level) {
+    if (level === 1) return {
+      tier: '入门', size: 5, minLen: 7, maxLen: 10, targetCross: 0, obstacles: 0, locked: 0,
+      scramble: 0.65, preDelay: 16, secPerTile: 2.6,
+      tip: '点管道顺时针转 90°，在水流到断口前接通终点！'
+    };
+    if (level === 2) return {
+      tier: '入门', size: 5, minLen: 9, maxLen: 12, targetCross: 0, obstacles: 0, locked: 0,
+      scramble: 0.78, preDelay: 14, secPerTile: 2.35,
+      tip: '接好后点左下角【立即开闸】，3.5× 加速放水还能加分！'
+    };
+    if (level === 3) return {
+      tier: '入门', size: 5, minLen: 11, maxLen: 15, targetCross: 0, obstacles: 1, locked: 0,
+      scramble: 0.88, preDelay: 12, secPerTile: 2.15,
+      tip: '出现钢板障碍！试着从终点水箱往回倒推几格。'
+    };
+    if (level === 4) return {
+      tier: '入门', size: 6, minLen: 12, maxLen: 16, targetCross: 0, obstacles: 2, locked: 0,
+      scramble: 0.92, preDelay: 12, secPerTile: 2.0,
+      tip: '盘面扩大到 6×6，已进水的管子会立刻锁死！'
+    };
+    if (level === 5) return {
+      tier: '进阶', size: 6, minLen: 13, maxLen: 17, targetCross: 1, obstacles: 1, locked: 0,
+      scramble: 0.85, preDelay: 13, secPerTile: 2.0,
+      tip: '新机制【双穿立交】：水流会横穿十字一次，绕圈再竖穿回来！'
+    };
+    if (level === 6) return {
+      tier: '进阶', size: 6, minLen: 15, maxLen: 20, targetCross: 1, obstacles: 2, locked: 0,
+      scramble: 0.95, preDelay: 11, secPerTile: 1.8,
+      tip: '小心干扰管，先找立交十字的进出方向！'
+    };
+    if (level === 7) return {
+      tier: '进阶', size: 6, minLen: 17, maxLen: 22, targetCross: 1, obstacles: 2, locked: 1,
+      scramble: 1.0, preDelay: 10, secPerTile: 1.65,
+      tip: '新机制【锈铁锁管】：铜色铆钉管不可转，是必经锚点！'
+    };
+    if (level === 8) return {
+      tier: '进阶', size: 7, minLen: 19, maxLen: 25, targetCross: 1, obstacles: 3, locked: 1,
+      scramble: 1.0, preDelay: 10, secPerTile: 1.55,
+      tip: '7×7 盘面！先接通水阀前 3 格争取时间，再边流边拼。'
+    };
+    if (level === 9) return {
+      tier: '烧脑', size: 7, minLen: 20, maxLen: 26, targetCross: 2, obstacles: 2, locked: 1,
+      scramble: 0.95, preDelay: 10.5, secPerTile: 1.55,
+      tip: '【烧脑阶段】2 处双穿十字立交登场！'
+    };
+    if (level === 10) return {
+      tier: '烧脑', size: 7, minLen: 22, maxLen: 29, targetCross: 2, obstacles: 3, locked: 2,
+      scramble: 1.0, preDelay: 9, secPerTile: 1.4,
+      tip: '目光始终盯在水头前方 2~3 格，稳住节奏！'
+    };
+    if (level === 11) return {
+      tier: '烧脑', size: 7, minLen: 24, maxLen: 31, targetCross: 2, obstacles: 4, locked: 2,
+      scramble: 1.0, preDelay: 8.5, secPerTile: 1.3,
+      tip: '中路钢板封死，大胆贴边绕远路找立交入口。'
+    };
+    if (level === 12) return {
+      tier: '烧脑', size: 8, minLen: 26, maxLen: 34, targetCross: 2, obstacles: 4, locked: 2,
+      scramble: 1.0, preDelay: 8, secPerTile: 1.25,
+      tip: '8×8 大盘面！水流每走一格都是你思考下一段的时间。'
+    };
+    const extra = Math.max(0, level - 13);
+    const isBreather = (level > 13 && (level - 1) % 4 === 0);
+    return {
+      tier: level >= 17 ? '无尽' : '地狱',
+      size: 8,
+      minLen: Math.min(36, 27 + extra * 2 - (isBreather ? 3 : 0)),
+      maxLen: Math.min(46, 35 + extra * 2),
+      targetCross: Math.min(4, 2 + Math.floor((extra + 1) / 2)),
+      obstacles: Math.min(7, 4 + Math.floor(extra / 2)),
+      locked: Math.min(4, 2 + Math.floor(extra / 3)),
+      scramble: 1.0,
+      preDelay: Math.max(4.5, 7.5 - extra * 0.45 + (isBreather ? 1.5 : 0)),
+      secPerTile: Math.max(0.82, 1.18 - extra * 0.05 + (isBreather ? 0.1 : 0)),
+      tip: isBreather
+        ? '高压喘息关——但多重立交与高速水流依然刺激！'
+        : '地狱高压：极短倒计时 + 多重立交 + 锁管限制！'
+    };
+  }
+
+  // ==========================
+  // 3. 逆向关卡生成器
+  // ==========================
+  function randInt(n) { return Math.floor(Math.random() * n); }
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = randInt(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function generateSinglePath(size, cfg) {
+    const sr = randInt(size);
+    let er = randInt(size);
+    if (size >= 5 && Math.abs(er - sr) < 2) {
+      er = (sr + Math.floor(size / 2)) % size;
+    }
+    const sc = 0, ec = size - 1;
+    const sourceExit = RIGHT;
+    const drainEnter = LEFT;
+
+    const state = Array.from({ length: size }, () => new Uint8Array(size));
+    state[sr][sc] = 5;
+    state[er][ec] = 5;
+
+    const steps = [];
+    let nodes = 0;
+    const MAX_NODES = 1600;
+    let bestFound = null;
+
+    function dfs(r, c, enterDir, crossCount, turnCount) {
+      if (nodes++ > MAX_NODES) return false;
+      const curState = state[r][c];
+      const len = steps.length;
+
+      let candidateExits;
+      if (curState === 1 || curState === 2) {
+        candidateExits = [opp(enterDir)];
+      } else {
+        candidateExits = [0, 1, 2, 3].filter(d => d !== enterDir);
+        candidateExits.sort((a, b) => {
+          const scoreDir = (d) => {
+            const nr = r + DR[d], nc = c + DC[d];
+            if (nr < 0 || nr >= size || nc < 0 || nc >= size) return -999;
+            let s = Math.random() * 2.5;
+            const ns = state[nr][nc];
+            const isVertMove = (d === UP || d === DOWN);
+            if (crossCount < cfg.targetCross && ((ns === 1 && isVertMove) || (ns === 2 && !isVertMove))) {
+              s += 10;
+            }
+            if (d !== opp(enterDir)) s += 1.6;
+            const dist = Math.abs(nr - er) + Math.abs(nc - ec);
+            if (len >= cfg.minLen - 2) s -= dist * 1.4;
+            else s += Math.min(dist, 4) * 0.45;
+            return s;
+          };
+          return scoreDir(b) - scoreDir(a);
+        });
+      }
+
+      for (const exitDir of candidateExits) {
+        const nr = r + DR[exitDir];
+        const nc = c + DC[exitDir];
+        if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+
+        const isStraightStep = (exitDir === opp(enterDir));
+        const nextCross = crossCount + ((curState === 1 || curState === 2) ? 1 : 0);
+        const nextTurn = turnCount + (isStraightStep ? 0 : 1);
+
+        if (nr === er && nc === ec) {
+          if (opp(exitDir) === drainEnter && (len + 1) >= cfg.minLen && (len + 1) <= cfg.maxLen + 4) {
+            const fullPath = steps.concat([{ r, c, enterDir, exitDir, isCrossSecond: (curState === 1 || curState === 2) }]);
+            const cand = { sr, sc, er, ec, sourceExit, drainEnter, path: fullPath, crossCount: nextCross, turnCount: nextTurn };
+            if (nextCross >= cfg.targetCross && fullPath.length >= cfg.minLen && fullPath.length <= cfg.maxLen) {
+              bestFound = cand;
+              return true;
+            }
+            if (!bestFound || scorePath(cand, cfg) > scorePath(bestFound, cfg)) {
+              bestFound = cand;
+            }
+          }
+          continue;
+        }
+
+        if (len + 1 > cfg.maxLen) continue;
+
+        const ns = state[nr][nc];
+        const nextEnter = opp(exitDir);
+        const nextIsVert = (nextEnter === UP || nextEnter === DOWN);
+
+        let canEnter = false;
+        const allowCross = cfg.targetCross > 0 && nextCross < cfg.targetCross + 1;
+        if (ns === 0) {
+          canEnter = true;
+        } else if (ns === 1 && nextIsVert && allowCross) {
+          const nnr = nr + DR[exitDir], nnc = nc + DC[exitDir];
+          if (nnr >= 0 && nnr < size && nnc >= 0 && nnc < size && (state[nnr][nnc] === 0 || (nnr === er && nnc === ec && opp(exitDir) === drainEnter))) {
+            canEnter = true;
+          }
+        } else if (ns === 2 && !nextIsVert && allowCross) {
+          const nnr = nr + DR[exitDir], nnc = nc + DC[exitDir];
+          if (nnr >= 0 && nnr < size && nnc >= 0 && nnc < size && (state[nnr][nnc] === 0 || (nnr === er && nnc === ec && opp(exitDir) === drainEnter))) {
+            canEnter = true;
+          }
+        }
+        if (!canEnter) continue;
+
+        const prevState = state[r][c];
+        if (prevState === 0) {
+          state[r][c] = isStraightStep ? ((enterDir === LEFT || enterDir === RIGHT) ? 1 : 2) : 3;
+        } else {
+          state[r][c] = 4;
+        }
+
+        steps.push({ r, c, enterDir, exitDir, isCrossSecond: (prevState === 1 || prevState === 2) });
+        if (dfs(nr, nc, nextEnter, nextCross, nextTurn)) return true;
+        steps.pop();
+        state[r][c] = prevState;
+      }
+      return false;
+    }
+
+    dfs(sr, sc + 1, opp(sourceExit), 0, 0);
+    return bestFound;
+  }
+
+  function scorePath(cand, cfg) {
+    const len = cand.path.length;
+    const midLen = (cfg.minLen + cfg.maxLen) / 2;
+    let s = 50 - Math.abs(len - midLen) * 1.8;
+    s += Math.min(cand.crossCount, cfg.targetCross) * 28;
+    if (cand.crossCount > cfg.targetCross) s -= (cand.crossCount - cfg.targetCross) * 6;
+    s += cand.turnCount * 1.4;
+    if (len < cfg.minLen) s -= (cfg.minLen - len) * 10;
+    return s;
+  }
+
+  function fallbackPath(size) {
+    const sr = 0, sc = 0, er = size - 1, ec = size - 1;
+    const simpleCoords = [];
+    for (let c = 1; c < size - 1; c++) simpleCoords.push([0, c]);
+    for (let r = 1; r < size; r++) simpleCoords.push([r, size - 2]);
+    const path = [];
+    for (let i = 0; i < simpleCoords.length; i++) {
+      const [r, c] = simpleCoords[i];
+      const [pr, pc] = i === 0 ? [sr, sc] : simpleCoords[i - 1];
+      const [nr, nc] = i === simpleCoords.length - 1 ? [er, ec] : simpleCoords[i + 1];
+      const enterDir = DR.findIndex((dr, d) => r + dr === pr && c + DC[d] === pc);
+      const exitDir = DR.findIndex((dr, d) => r + dr === nr && c + DC[d] === nc);
+      path.push({ r, c, enterDir, exitDir, isCrossSecond: false });
+    }
+    return { sr, sc, er, ec, sourceExit: RIGHT, drainEnter: LEFT, path, crossCount: 0, turnCount: 2 };
+  }
+
+  function buildLevel(level) {
+    const cfg = getLevelConfig(level);
+    const size = cfg.size;
+
+    let best = null;
+    for (let attempt = 0; attempt < 48; attempt++) {
+      const cand = generateSinglePath(size, cfg);
+      if (cand) {
+        if (!best || scorePath(cand, cfg) > scorePath(best, cfg)) best = cand;
+        if (cand.crossCount >= cfg.targetCross && cand.path.length >= cfg.minLen && cand.path.length <= cfg.maxLen) break;
+      }
+    }
+    if (!best) best = fallbackPath(size);
+
+    const grid = Array.from({ length: size }, (_, r) =>
+      Array.from({ length: size }, (_, c) => ({
+        r, c,
+        type: TYPE.EMPTY,
+        rot: 0,
+        solvedRot: 0,
+        onPath: false,
+        locked: false,
+        water: [],
+        visualAngle: 0,
+        animStartAngle: 0,
+        animTargetAngle: 0,
+        animElapsed: 1,
+        animDuration: 0.23,
+        pressAnim: 0,
+        shakeAnim: 0,
+        rippleAnim: 0,
+        hintFlash: 0
+      }))
+    );
+
+    const srcTile = grid[best.sr][best.sc];
+    srcTile.type = TYPE.SOURCE;
+    srcTile.sourceExitDir = best.sourceExit;
+    srcTile.locked = true;
+
+    const drnTile = grid[best.er][best.ec];
+    drnTile.type = TYPE.DRAIN;
+    drnTile.drainEnterDir = best.drainEnter;
+    drnTile.locked = true;
+
+    const pathCells = new Map();
+    for (const step of best.path) {
+      const key = `${step.r},${step.c}`;
+      const tile = grid[step.r][step.c];
+      tile.onPath = true;
+
+      if (pathCells.has(key)) {
+        tile.type = TYPE.CROSS;
+        tile.solvedRot = 0;
+      } else {
+        pathCells.set(key, step);
+        if (step.exitDir === opp(step.enterDir)) {
+          tile.type = TYPE.STRAIGHT;
+          tile.solvedRot = (step.enterDir === UP || step.enterDir === DOWN) ? 0 : 1;
+        } else {
+          tile.type = TYPE.BEND;
+          for (let rot = 0; rot < 4; rot++) {
+            const a = rot, b = (rot + 1) & 3;
+            if ((a === step.enterDir && b === step.exitDir) || (b === step.enterDir && a === step.exitDir)) {
+              tile.solvedRot = rot;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    const lockCandidates = [];
+    for (let i = 1; i < best.path.length - 1; i++) {
+      const st = best.path[i];
+      const t = grid[st.r][st.c];
+      if (t.type !== TYPE.CROSS && !t.locked) lockCandidates.push(t);
+    }
+    shuffle(lockCandidates);
+    let actualLocked = 0;
+    for (const t of lockCandidates) {
+      if (actualLocked >= cfg.locked) break;
+      const nearLocked = [0, 1, 2, 3].some(d => {
+        const nr = t.r + DR[d], nc = t.c + DC[d];
+        return nr >= 0 && nr < size && nc >= 0 && nc < size && grid[nr][nc].locked && grid[nr][nc].onPath;
+      });
+      if (!nearLocked) {
+        t.locked = true;
+        t.rot = t.solvedRot;
+        actualLocked++;
+      }
+    }
+
+    const emptyCells = [];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (grid[r][c].type === TYPE.EMPTY) {
+          let adjPath = 0;
+          for (let d = 0; d < 4; d++) {
+            const nr = r + DR[d], nc = c + DC[d];
+            if (nr >= 0 && nr < size && nc >= 0 && nc < size && grid[nr][nc].onPath) adjPath++;
+          }
+          emptyCells.push({ r, c, adjPath, rand: Math.random() });
+        }
+      }
+    }
+    emptyCells.sort((a, b) => (b.adjPath - a.adjPath) || (a.rand - b.rand));
+
+    let actualObstacles = 0;
+    for (let i = 0; i < emptyCells.length; i++) {
+      const { r, c } = emptyCells[i];
+      const t = grid[r][c];
+      if (actualObstacles < cfg.obstacles) {
+        t.type = TYPE.BLOCK;
+        t.locked = true;
+        actualObstacles++;
+      } else {
+        const roll = Math.random();
+        if (roll < 0.58) t.type = TYPE.BEND;
+        else if (roll < 0.86) t.type = TYPE.STRAIGHT;
+        else t.type = TYPE.CROSS;
+        t.solvedRot = randInt(4);
+        t.rot = randInt(4);
+      }
+    }
+
+    let minRotClicks = 0;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const t = grid[r][c];
+        if (!t.onPath) continue;
+        if (t.locked || t.type === TYPE.CROSS) {
+          t.rot = t.solvedRot;
+        } else if (Math.random() < cfg.scramble) {
+          if (t.type === TYPE.STRAIGHT) {
+            t.rot = (t.solvedRot + 1) & 3;
+            minRotClicks += 1;
+          } else if (t.type === TYPE.BEND) {
+            const offset = 1 + randInt(3);
+            t.rot = (t.solvedRot + offset) & 3;
+            minRotClicks += (4 - offset) & 3;
+          }
+        } else {
+          t.rot = t.solvedRot;
+        }
+      }
+    }
+
+    const initialRots = [];
+    for (let r = 0; r < size; r++) {
+      const rowRots = [];
+      for (let c = 0; c < size; c++) {
+        const t = grid[r][c];
+        const ang = t.rot * (Math.PI / 2);
+        t.visualAngle = ang;
+        t.animStartAngle = ang;
+        t.animTargetAngle = ang;
+        t.animElapsed = 1;
+        rowRots.push(t.rot);
+      }
+      initialRots.push(rowRots);
+    }
+
+    const diffScore = Math.round(
+      best.path.length * 1.0 +
+      best.turnCount * 1.5 +
+      best.crossCount * 4.5 +
+      minRotClicks * 0.4 +
+      actualLocked * 1.5
+    );
+
+    return {
+      level,
+      cfg,
+      size,
+      grid,
+      initialRots,
+      pathOrder: best.path.map(st => ({ r: st.r, c: st.c })),
+      source: { r: best.sr, c: best.sc, exitDir: best.sourceExit },
+      drain: { r: best.er, c: best.ec, enterDir: best.drainEnter },
+      refLen: best.path.length,
+      dualCrossCount: best.crossCount,
+      actualObstacles,
+      actualLocked,
+      diffScore
+    };
+  }
+
+  // ==========================
+  // 4. Web Audio 机械音效 + 手机震动
+  // ==========================
+  const vibrate = (pattern) => {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
+  };
+
+  const Sound = (() => {
+    let ctx = null;
+    let enabled = true;
+
+    function ensure() {
+      if (!enabled) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+
+    function tone(freqStart, freqEnd, dur, type = 'triangle', gainVal = 0.08, delay = 0) {
+      const c = ensure();
+      if (!c) return;
+      const now = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + dur);
+      }
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.015);
+    }
+
+    return {
+      get enabled() { return enabled; },
+      toggle() { enabled = !enabled; return enabled; },
+      rotate() {
+        tone(240, 150, 0.07, 'triangle', 0.08, 0);
+        tone(680, 420, 0.035, 'sine', 0.045, 0.13);
+        vibrate(10);
+      },
+      locked() {
+        tone(135, 90, 0.09, 'sawtooth', 0.055, 0);
+        tone(110, 75, 0.07, 'triangle', 0.05, 0.06);
+        vibrate([15, 25, 15]);
+      },
+      tick(urgent = false) {
+        tone(urgent ? 880 : 620, urgent ? 880 : 620, 0.055, 'square', urgent ? 0.045 : 0.025, 0);
+      },
+      flowStep(stepIdx) {
+        const base = 300 + Math.min(stepIdx, 24) * 14;
+        tone(base, base * 1.12, 0.06, 'sine', 0.035, 0);
+      },
+      win() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.075, i * 0.09));
+        vibrate([20, 40, 40]);
+      },
+      lose() {
+        tone(260, 180, 0.16, 'sawtooth', 0.055, 0);
+        tone(190, 120, 0.22, 'sawtooth', 0.06, 0.14);
+        tone(125, 70, 0.28, 'triangle', 0.07, 0.30);
+        vibrate([40, 30, 60]);
+      },
+      hint() {
+        tone(700, 740, 0.09, 'sine', 0.055, 0);
+        tone(960, 1020, 0.13, 'sine', 0.055, 0.08);
+        vibrate(12);
+      }
+    };
+  })();
+
+  // ==========================
+  // 5. 状态机与 UI 控制
+  // ==========================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stageEl = document.getElementById('stage');
+
+  const STORE_KEY = 'show_plumber_flow_stats_v1';
+  let stats = { bestLevel: 1, clears: 0, streak: 0, bestStreak: 0, score: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (saved) stats = { ...stats, ...saved };
+  } catch (_) {}
+  function saveStats() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(stats)); } catch (_) {}
+  }
+
+  let data = null;
+  let phase = 'countdown';
+  let paused = false;
+  let countdown = 15;
+  let lastCountdownSec = 15;
+  let fastForward = false;
+  let hintsLeft = 2;
+  let flowedTiles = 0;
+  let dualCrossPassed = 0;
+  let flowHead = null;
+  let drainFill = 0;
+  let leakInfo = null;
+  let hoverCell = null;
+  let cellSize = 64;
+  let dpr = window.devicePixelRatio || 1;
+  let lastFrame = performance.now();
+
+  const $ = (id) => document.getElementById(id);
+  const elLevel = $('hudLevel');
+  const elSize = $('hudSize');
+  const elScore = $('hudScore');
+  const elPhaseDot = $('hudPhaseDot');
+  const elPhaseLabel = $('hudPhaseLabel');
+  const elTimer = $('hudTimer');
+  const elProgress = $('progressBar');
+  const elBadgeTier = $('badgeTier');
+  const elFlowed = $('hudFlowed');
+  const elRefLen = $('hudRefLen');
+  const elPillCross = $('pillCross');
+  const elCrossNum = $('hudCrossNum');
+  const elPillLock = $('pillLock');
+  const elLockNum = $('hudLockNum');
+  const elToastTip = $('toastTip');
+  const elHints = $('hudHints');
+  const elBtnFast = $('btnFast');
+  const elBtnFastText = $('btnFastText');
+  const elOverlay = $('overlay');
+  const elSheet = $('sheet');
+
+  function openSheet() {
+    paused = true;
+    $('shDiff').textContent = data ? data.diffScore : '--';
+    $('shSpeed').textContent = data ? `${data.cfg.secPerTile.toFixed(2)}s` : '--';
+    $('shBest').textContent = stats.bestLevel;
+    $('shStreak').textContent = stats.bestStreak;
+    highlightTierCards(data ? data.level : 1);
+    elSheet.classList.remove('sheet-hidden');
+  }
+
+  function closeSheet() {
+    paused = false;
+    lastFrame = performance.now();
+    elSheet.classList.add('sheet-hidden');
+  }
+
+  function highlightTierCards(level) {
+    document.querySelectorAll('.tier-card').forEach(btn => {
+      const lv = Number(btn.dataset.jump);
+      const active =
+        (lv === 1 && level <= 4) ||
+        (lv === 5 && level >= 5 && level <= 8) ||
+        (lv === 9 && level >= 9 && level <= 12) ||
+        (lv === 13 && level >= 13);
+      btn.classList.toggle('active', active);
+    });
+  }
+
+  function startLevel(level, reuseData = null) {
+    data = reuseData || buildLevel(level);
+
+    if (reuseData) {
+      for (let r = 0; r < data.size; r++) {
+        for (let c = 0; c < data.size; c++) {
+          const t = data.grid[r][c];
+          t.rot = data.initialRots[r][c];
+          const ang = t.rot * (Math.PI / 2);
+          t.visualAngle = ang;
+          t.animStartAngle = ang;
+          t.animTargetAngle = ang;
+          t.animElapsed = 1;
+          t.pressAnim = 0;
+          t.shakeAnim = 0;
+          t.rippleAnim = 0;
+          t.water = [];
+          t.hintFlash = 0;
+        }
+      }
+    }
+
+    phase = 'countdown';
+    paused = false;
+    countdown = data.cfg.preDelay;
+    lastCountdownSec = Math.ceil(countdown);
+    fastForward = false;
+    hintsLeft = 2;
+    flowedTiles = 0;
+    dualCrossPassed = 0;
+    flowHead = null;
+    drainFill = 0;
+    leakInfo = null;
+
+    elOverlay.classList.add('hidden');
+    elSheet.classList.add('sheet-hidden');
+    elToastTip.textContent = data.cfg.tip;
+    resizeCanvas();
+    syncHUD();
+  }
+
+  function syncHUD() {
+    elLevel.textContent = data.level;
+    elSize.textContent = `${data.size}×${data.size}`;
+    elScore.textContent = stats.score;
+    elBadgeTier.textContent = data.cfg.tier;
+    elFlowed.textContent = flowedTiles;
+    elRefLen.textContent = data.refLen;
+    elHints.textContent = hintsLeft;
+
+    elPillCross.classList.toggle('hidden', data.dualCrossCount === 0);
+    elCrossNum.textContent = data.dualCrossCount;
+    elPillLock.classList.toggle('hidden', data.actualLocked === 0);
+    elLockNum.textContent = data.actualLocked;
+
+    if (phase === 'countdown') {
+      elPhaseLabel.textContent = '倒计时';
+      elTimer.textContent = `${Math.max(0, countdown).toFixed(1)}s`;
+      const urgent = countdown <= 3.0;
+      elTimer.classList.toggle('animate-pulse-fast', urgent);
+      elTimer.style.color = urgent ? 'var(--error)' : 'var(--fg)';
+      elPhaseDot.style.background = urgent ? 'var(--error)' : 'var(--primary)';
+      const pct = Math.max(0, Math.min(100, (countdown / data.cfg.preDelay) * 100));
+      elProgress.style.width = `${pct}%`;
+      elProgress.style.background = urgent ? 'var(--error)' : 'var(--primary)';
+      elBtnFastText.textContent = '立即开闸';
+      elBtnFast.style.background = 'var(--primary)';
+    } else if (phase === 'flowing') {
+      elPhaseLabel.textContent = fastForward ? '极速 3.5×' : '放水中';
+      elTimer.textContent = `${flowedTiles}/${data.refLen}`;
+      elTimer.classList.remove('animate-pulse-fast');
+      elTimer.style.color = '#38bdf8';
+      elPhaseDot.style.background = fastForward ? 'var(--success)' : 'var(--primary)';
+      const pct = Math.min(100, (flowedTiles / Math.max(1, data.refLen)) * 100);
+      elProgress.style.width = `${pct}%`;
+      elProgress.style.background = fastForward ? 'var(--success)' : 'var(--primary)';
+      elBtnFastText.textContent = fastForward ? '已加速 3.5×' : '加速 3.5×';
+      elBtnFast.style.background = fastForward ? 'var(--success)' : 'var(--primary)';
+    } else if (phase === 'won') {
+      elPhaseLabel.textContent = '通关';
+      elTimer.textContent = 'PASS';
+      elTimer.classList.remove('animate-pulse-fast');
+      elTimer.style.color = 'var(--success)';
+      elPhaseDot.style.background = 'var(--success)';
+      elProgress.style.width = '100%';
+      elProgress.style.background = 'var(--success)';
+    } else if (phase === 'lost') {
+      elPhaseLabel.textContent = '漏水';
+      elTimer.textContent = 'LEAK';
+      elTimer.classList.remove('animate-pulse-fast');
+      elTimer.style.color = 'var(--error)';
+      elPhaseDot.style.background = 'var(--error)';
+      elProgress.style.background = 'var(--error)';
+    }
+  }
+
+  function startFlow() {
+    if (phase !== 'countdown') return;
+    phase = 'flowing';
+    const { r, c, exitDir } = data.source;
+    const nr = r + DR[exitDir];
+    const nc = c + DC[exitDir];
+    enterTile(nr, nc, opp(exitDir), r, c, exitDir);
+    syncHUD();
+  }
+
+  function enterTile(r, c, enterDir, prevR, prevC, prevExitDir) {
+    if (r < 0 || r >= data.size || c < 0 || c >= data.size) {
+      triggerLeak(prevR, prevC, prevExitDir, '水流冲出边界漏了！');
+      return;
+    }
+
+    const tile = data.grid[r][c];
+    const exitDir = getExitDir(tile, enterDir);
+
+    if (exitDir === -2) {
+      flowHead = { r, c, enterDir, exitDir: -2, isDrain: true };
+      drainFill = 0;
+      Sound.flowStep(flowedTiles + 2);
+      return;
+    }
+
+    if (exitDir === -1) {
+      const reason = tile.type === TYPE.BLOCK
+        ? '水流撞上钢板障碍漏出了！'
+        : '下一截管道接口没对齐，发生漏水！';
+      triggerLeak(prevR, prevC, prevExitDir, reason);
+      return;
+    }
+
+    if (isChannelUsed(tile, enterDir)) {
+      triggerLeak(prevR, prevC, prevExitDir, '水流兜圈回到已满通道，水压爆管！');
+      return;
+    }
+
+    if (tile.animElapsed < tile.animDuration) {
+      tile.animStartAngle = tile.visualAngle;
+      tile.animElapsed = 0;
+      tile.animDuration = 0.08;
+    }
+
+    if (tile.type === TYPE.CROSS && tile.water.length === 1) {
+      dualCrossPassed++;
+    }
+    const seg = { enterDir, exitDir, progress: 0 };
+    tile.water.push(seg);
+    flowedTiles++;
+    flowHead = { r, c, enterDir, exitDir, segRef: seg, isDrain: false };
+    Sound.flowStep(flowedTiles);
+    syncHUD();
+  }
+
+  function triggerLeak(r, c, dir, message) {
+    phase = 'lost';
+    flowHead = null;
+    leakInfo = { r, c, dir, particles: [], time: 0 };
+    stats.streak = 0;
+    saveStats();
+    Sound.lose();
+    syncHUD();
+
+    setTimeout(() => {
+      if (phase === 'lost') showOverlay(false, message);
+    }, 680);
+  }
+
+  function triggerWin() {
+    phase = 'won';
+    flowHead = null;
+    const basePts = data.level * 100 + flowedTiles * 15;
+    const crossBonus = dualCrossPassed * 120;
+    const speedBonus = fastForward ? 150 : 0;
+    const hintPenalty = (2 - hintsLeft) * 60;
+    const gained = Math.max(50, basePts + crossBonus + speedBonus - hintPenalty);
+
+    stats.score += gained;
+    stats.clears += 1;
+    stats.streak += 1;
+    stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+    stats.bestLevel = Math.max(stats.bestLevel, data.level + 1);
+    saveStats();
+
+    Sound.win();
+    syncHUD();
+    showOverlay(true, `水路全线贯通！本关得分 +${gained}`, { gained });
+  }
+
+  function showOverlay(isWin, desc, extra = {}) {
+    elOverlay.classList.remove('hidden');
+    $('overlayIcon').textContent = isWin ? '💧' : '💥';
+    $('overlayTitle').textContent = isWin ? `第 ${data.level} 关 通关！` : '管道漏水';
+    $('overlayTitle').style.color = isWin ? 'var(--success)' : 'var(--error)';
+    $('overlayDesc').textContent = desc;
+
+    const statsEl = $('overlayStats');
+    if (isWin) {
+      statsEl.innerHTML = `
+        <div><div class="overlay-stat-label">通水</div><div class="overlay-stat-val mono">${flowedTiles}节</div></div>
+        <div><div class="overlay-stat-label">立交</div><div class="overlay-stat-val mono">${dualCrossPassed}处</div></div>
+        <div><div class="overlay-stat-label">得分</div><div class="overlay-stat-val mono" style="color:#38bdf8">+${extra.gained}</div></div>
+      `;
+      $('btnOverlayPrimary').textContent = `下一关（第 ${data.level + 1} 关）→`;
+      $('btnOverlayPrimary').onclick = () => startLevel(data.level + 1);
+    } else {
+      statsEl.innerHTML = `
+        <div><div class="overlay-stat-label">已通水</div><div class="overlay-stat-val mono">${flowedTiles}节</div></div>
+        <div><div class="overlay-stat-label">参考路</div><div class="overlay-stat-val mono">${data.refLen}节</div></div>
+        <div><div class="overlay-stat-label">难度</div><div class="overlay-stat-val mono">${data.cfg.tier}</div></div>
+      `;
+      $('btnOverlayPrimary').textContent = '原图再试一次';
+      $('btnOverlayPrimary').onclick = () => startLevel(data.level, data);
+    }
+  }
+
+  // ==========================
+  // 6. 交互控制
+  // ==========================
+  function rotateCell(r, c, dir = 1) {
+    if (paused || (phase !== 'countdown' && phase !== 'flowing')) return;
+    if (r < 0 || r >= data.size || c < 0 || c >= data.size) return;
+    const tile = data.grid[r][c];
+
+    if (tile.locked || tile.water.length > 0 || tile.type === TYPE.BLOCK || tile.type === TYPE.SOURCE || tile.type === TYPE.DRAIN) {
+      tile.shakeAnim = 1.0;
+      Sound.locked();
+      return;
+    }
+
+    tile.rot = (tile.rot + (dir > 0 ? 1 : 3)) & 3;
+    tile.animStartAngle = tile.visualAngle;
+    tile.animTargetAngle += (dir > 0 ? 1 : -1) * (Math.PI / 2);
+    tile.animElapsed = 0;
+    const remDelta = Math.abs(tile.animTargetAngle - tile.animStartAngle);
+    tile.animDuration = remDelta > Math.PI * 0.65 ? 0.185 : 0.23;
+    tile.pressAnim = 1.0;
+    tile.rippleAnim = 1.0;
+    tile.hintFlash = 0;
+    Sound.rotate();
+  }
+
+  function triggerHint() {
+    if (paused || (phase !== 'countdown' && phase !== 'flowing') || hintsLeft <= 0) {
+      Sound.locked();
+      return;
+    }
+    let target = null;
+    for (const pos of data.pathOrder) {
+      const t = data.grid[pos.r][pos.c];
+      if (t.locked || t.water.length > 0 || t.type === TYPE.CROSS) continue;
+      const solved = t.type === TYPE.STRAIGHT
+        ? ((t.rot & 1) === (t.solvedRot & 1))
+        : (t.rot === t.solvedRot);
+      if (!solved) {
+        target = t;
+        break;
+      }
+    }
+    if (!target) {
+      elToastTip.textContent = '参考主路已全部对齐！直接点【立即开闸】通水吧。';
+      Sound.hint();
+      return;
+    }
+    hintsLeft--;
+    const diff = (target.solvedRot - target.rot + 4) & 3;
+    target.rot = target.solvedRot;
+    target.animStartAngle = target.visualAngle;
+    target.animTargetAngle += diff * (Math.PI / 2);
+    target.animElapsed = 0;
+    target.animDuration = 0.28;
+    target.pressAnim = 1.0;
+    target.hintFlash = 1.8;
+    Sound.hint();
+    syncHUD();
+  }
+
+  function getCellFromPointer(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const c = Math.floor(x / cellSize);
+    const r = Math.floor(y / cellSize);
+    if (r < 0 || r >= data.size || c < 0 || c >= data.size) return null;
+    return { r, c };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) return;
+    e.preventDefault();
+    const cell = getCellFromPointer(e);
+    if (cell) rotateCell(cell.r, cell.c, 1);
+  });
+
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const cell = getCellFromPointer(e);
+    if (cell) rotateCell(cell.r, cell.c, -1);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') hoverCell = getCellFromPointer(e);
+  });
+  canvas.addEventListener('pointerleave', () => { hoverCell = null; });
+
+  elBtnFast.addEventListener('click', () => {
+    if (paused) return;
+    if (phase === 'countdown') {
+      fastForward = true;
+      startFlow();
+    } else if (phase === 'flowing') {
+      fastForward = !fastForward;
+      syncHUD();
+    }
+  });
+
+  $('btnHint').addEventListener('click', triggerHint);
+  $('btnRetry').addEventListener('click', () => startLevel(data.level, data));
+  $('btnNewMap').addEventListener('click', () => startLevel(data.level));
+  $('btnOverlayRetry').addEventListener('click', () => startLevel(data.level, data));
+  $('btnOverlayNew').addEventListener('click', () => startLevel(data.level));
+
+  $('btnOpenSheet').addEventListener('click', openSheet);
+  $('btnMenu').addEventListener('click', openSheet);
+  $('btnCloseSheet').addEventListener('click', closeSheet);
+  elSheet.addEventListener('click', (e) => {
+    if (e.target === elSheet) closeSheet();
+  });
+
+  document.querySelectorAll('.tier-card').forEach(btn => {
+    btn.addEventListener('click', () => startLevel(Number(btn.dataset.jump)));
+  });
+
+  $('btnSound').addEventListener('click', () => {
+    const on = Sound.toggle();
+    $('iconSoundOn').classList.toggle('hidden', !on);
+    $('iconSoundOff').classList.toggle('hidden', on);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !elSheet.classList.contains('sheet-hidden')) {
+      closeSheet();
+      return;
+    }
+    if (paused) return;
+    if (e.code === 'Space' || e.key === '0') {
+      e.preventDefault();
+      if (phase === 'countdown') {
+        fastForward = true;
+        startFlow();
+      } else if (phase === 'flowing') {
+        fastForward = !fastForward;
+        syncHUD();
+      }
+    } else if (e.key === 'r' || e.key === 'R') {
+      startLevel(data.level, data);
+    } else if (e.key === 'h' || e.key === 'H') {
+      triggerHint();
+    } else if (e.key === 'Enter' && phase === 'won') {
+      startLevel(data.level + 1);
+    }
+  });
+
+  // ==========================
+  // 7. 工业金属深色立体色板 + 自适应单屏尺码
+  // ==========================
+  const pal = {
+    boardBg: '#090e1a',
+    socketTop: '#152033',
+    socketBot: '#0f1727',
+    socketBorder: '#24344d',
+    rivet: '#2c3e59',
+    hoverFrame: '#38bdf8',
+    hoverFill: 'rgba(56, 189, 248, 0.09)',
+    steelRim: '#1e293b',
+    steelShadow: '#3f516b',
+    steelBody: '#647896',
+    steelShine: '#cbd5e1',
+    flangeDark: '#1e293b',
+    flangeLight: '#64748b',
+    bolt: '#94a3b8',
+    rustRim: '#3b1806',
+    rustShadow: '#78350f',
+    rustBody: '#a8521a',
+    rustShine: '#e89d58',
+    cavityBg: '#060b14',
+    cavityGlare: 'rgba(255, 255, 255, 0.22)',
+    waterDeep: '#0284c7',
+    waterCore: '#38bdf8',
+    waterGlow: '#bae6fd',
+    waterFoam: '#ffffff',
+    waterAmbient: 'rgba(56, 189, 248, 0.20)',
+    valveRed: '#ef4444',
+    valveRedLight: '#fca5a5',
+    valveBase: '#1e293b',
+    valveRing: '#22c55e',
+    drainGlass: '#0c1424',
+    drainAccent: '#f59e0b',
+    plateTop: '#293548',
+    plateBot: '#1a2332',
+    plateStroke: '#3e506b',
+    hazardYellow: 'rgba(245, 158, 11, 0.38)',
+    bridgeShadow: 'rgba(0, 0, 0, 0.65)',
+    leakRed: '#f87171',
+    hintGlow: '#facc15',
+    text: '#f8fafc'
+  };
+
+  function resizeCanvas() {
+    if (!data) return;
+    const availW = stageEl.clientWidth - 14;
+    const availH = stageEl.clientHeight - 44;
+    const maxBoard = Math.min(508, Math.max(220, Math.min(availW, availH)));
+    cellSize = Math.floor(maxBoard / data.size);
+    const total = cellSize * data.size;
+    dpr = window.devicePixelRatio || 1;
+    canvas.style.width = `${total}px`;
+    canvas.style.height = `${total}px`;
+    canvas.width = Math.round(total * dpr);
+    canvas.height = Math.round(total * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => resizeCanvas()).observe(stageEl);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  // ==========================
+  // 8. 3D 圆柱金属管与动画绘制
+  // ==========================
+  function portOffset(dir, h) {
+    if (dir === UP) return { x: 0, y: -h };
+    if (dir === RIGHT) return { x: h, y: 0 };
+    if (dir === DOWN) return { x: 0, y: h };
+    return { x: -h, y: 0 };
+  }
+
+  function addMetalStops(grad, locked) {
+    if (locked) {
+      grad.addColorStop(0.00, pal.rustRim);
+      grad.addColorStop(0.18, pal.rustShadow);
+      grad.addColorStop(0.42, pal.rustShine);
+      grad.addColorStop(0.62, pal.rustBody);
+      grad.addColorStop(0.86, pal.rustShadow);
+      grad.addColorStop(1.00, pal.rustRim);
+    } else {
+      grad.addColorStop(0.00, pal.steelRim);
+      grad.addColorStop(0.18, pal.steelShadow);
+      grad.addColorStop(0.42, pal.steelShine);
+      grad.addColorStop(0.62, pal.steelBody);
+      grad.addColorStop(0.86, pal.steelShadow);
+      grad.addColorStop(1.00, pal.steelRim);
+    }
+  }
+
+  function drawFlange(cx, cy, s, isHorizontalEdge, locked) {
+    const fw = s * 0.56;
+    const ft = Math.max(4, s * 0.105);
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (!isHorizontalEdge) ctx.rotate(Math.PI / 2);
+
+    const g = ctx.createLinearGradient(-fw / 2, 0, fw / 2, 0);
+    g.addColorStop(0, locked ? pal.rustRim : pal.flangeDark);
+    g.addColorStop(0.35, locked ? pal.rustShine : pal.flangeLight);
+    g.addColorStop(0.65, locked ? pal.rustBody : pal.steelBody);
+    g.addColorStop(1, locked ? pal.rustRim : pal.flangeDark);
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(-fw / 2, -ft / 2, fw, ft, 2);
+    ctx.fill();
+    ctx.strokeStyle = locked ? pal.rustRim : pal.steelRim;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = locked ? pal.rustShine : pal.bolt;
+    const bx = fw * 0.34;
+    const br = Math.max(1.1, s * 0.022);
+    ctx.beginPath();
+    ctx.arc(-bx, 0, br, 0, Math.PI * 2);
+    ctx.arc(bx, 0, br, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawStraightMetalLocal(s, locked) {
+    const h = s / 2;
+    const outerW = s * 0.48;
+    const innerW = s * 0.23;
+    const ft = Math.max(4, s * 0.105);
+
+    const grad = ctx.createLinearGradient(-outerW / 2, 0, outerW / 2, 0);
+    addMetalStops(grad, locked);
+    ctx.fillStyle = grad;
+    ctx.fillRect(-outerW / 2, -h, outerW, s);
+
+    ctx.fillStyle = pal.cavityBg;
+    ctx.fillRect(-innerW / 2, -h, innerW, s);
+
+    ctx.fillStyle = pal.cavityGlare;
+    ctx.fillRect(-innerW / 2 + 1.2, -h, Math.max(1.3, innerW * 0.18), s);
+
+    drawFlange(0, -h + ft / 2, s, true, locked);
+    drawFlange(0, h - ft / 2, s, true, locked);
+  }
+
+  function drawBendMetalLocal(s, locked) {
+    const h = s / 2;
+    const outerW = s * 0.48;
+    const innerW = s * 0.23;
+    const ft = Math.max(4, s * 0.105);
+
+    const rInner = Math.max(1, h - outerW / 2);
+    const rOuter = h + outerW / 2;
+    const grad = ctx.createRadialGradient(h, -h, rInner, h, -h, rOuter);
+    addMetalStops(grad, locked);
+
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.arc(h, -h, h, Math.PI, Math.PI / 2, true);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = outerW;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(h, -h, h, Math.PI, Math.PI / 2, true);
+    ctx.strokeStyle = pal.cavityBg;
+    ctx.lineWidth = innerW;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(h, -h, h - innerW * 0.26, Math.PI, Math.PI / 2, true);
+    ctx.strokeStyle = pal.cavityGlare;
+    ctx.lineWidth = Math.max(1.3, innerW * 0.16);
+    ctx.stroke();
+
+    drawFlange(0, -h + ft / 2, s, true, locked);
+    drawFlange(h - ft / 2, 0, s, false, locked);
+  }
+
+  function drawWaterSegment(x, y, s, seg, animTime) {
+    const h = s / 2;
+    const w = s * 0.21;
+    const t = Math.max(0, Math.min(1, seg.progress));
+    if (t <= 0) return;
+
+    const p1 = portOffset(seg.enterDir, h);
+    const p2 = portOffset(seg.exitDir, h);
+
+    ctx.save();
+    ctx.translate(x + h, y + h);
+    ctx.lineCap = 'butt';
+
+    const isStraight = (seg.exitDir === opp(seg.enterDir));
+    let tipX = p1.x, tipY = p1.y;
+
+    if (isStraight) {
+      tipX = p1.x + (p2.x - p1.x) * t;
+      tipY = p1.y + (p2.y - p1.y) * t;
+
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y); ctx.lineTo(tipX, tipY);
+      ctx.strokeStyle = pal.waterDeep; ctx.lineWidth = w; ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y); ctx.lineTo(tipX, tipY);
+      ctx.strokeStyle = pal.waterCore; ctx.lineWidth = w * 0.72; ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y); ctx.lineTo(tipX, tipY);
+      ctx.strokeStyle = pal.waterGlow; ctx.lineWidth = Math.max(1.8, w * 0.28);
+      ctx.setLineDash([s * 0.11, s * 0.13]);
+      ctx.lineDashOffset = -animTime * s * (fastForward ? 1.8 : 0.9);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      const cx = p1.x + p2.x;
+      const cy = p1.y + p2.y;
+      const a1 = Math.atan2(p1.y - cy, p1.x - cx);
+      const a2 = Math.atan2(p2.y - cy, p2.x - cx);
+      let da = a2 - a1;
+      if (da > Math.PI) da -= Math.PI * 2;
+      if (da < -Math.PI) da += Math.PI * 2;
+      const curA = a1 + da * t;
+      const ccw = da < 0;
+
+      tipX = cx + Math.cos(curA) * h;
+      tipY = cy + Math.sin(curA) * h;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, h, a1, curA, ccw);
+      ctx.strokeStyle = pal.waterDeep; ctx.lineWidth = w; ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, h, a1, curA, ccw);
+      ctx.strokeStyle = pal.waterCore; ctx.lineWidth = w * 0.72; ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, h, a1, curA, ccw);
+      ctx.strokeStyle = pal.waterGlow; ctx.lineWidth = Math.max(1.8, w * 0.28);
+      ctx.setLineDash([s * 0.11, s * 0.13]);
+      ctx.lineDashOffset = -animTime * s * (fastForward ? 1.8 : 0.9);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (t > 0.04 && t < 0.98) {
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, w * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = pal.waterFoam;
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawCrossTile(tile, x, y, s, animTime, scale) {
+    const h = s / 2;
+    const outerW = s * 0.48;
+    const isSpinningDry = (tile.water.length === 0 && tile.animElapsed < tile.animDuration);
+
+    if (isSpinningDry) {
+      ctx.save();
+      ctx.translate(x + h, y + h);
+      ctx.scale(scale, scale);
+      ctx.rotate(tile.visualAngle);
+      drawStraightMetalLocal(s, tile.locked);
+      ctx.fillStyle = pal.bridgeShadow;
+      ctx.fillRect(-h, -outerW / 2 - 3, s, outerW + 8);
+      ctx.rotate(Math.PI / 2);
+      drawStraightMetalLocal(s, tile.locked);
+      ctx.restore();
+      return;
+    }
+
+    const horizOnTop = (tile.rot % 2 === 0);
+    const vSeg = tile.water.find(seg => seg.enterDir === UP || seg.enterDir === DOWN);
+    const hSeg = tile.water.find(seg => seg.enterDir === LEFT || seg.enterDir === RIGHT);
+
+    ctx.save();
+    ctx.translate(x + h, y + h);
+    ctx.scale(scale, scale);
+    ctx.translate(-(x + h), -(y + h));
+
+    if (horizOnTop) {
+      ctx.save(); ctx.translate(x + h, y + h); drawStraightMetalLocal(s, tile.locked); ctx.restore();
+      if (vSeg) drawWaterSegment(x, y, s, vSeg, animTime);
+
+      ctx.save();
+      const sg = ctx.createLinearGradient(0, y + h - outerW * 0.72, 0, y + h + outerW * 0.72);
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(0.25, pal.bridgeShadow);
+      sg.addColorStop(0.75, pal.bridgeShadow);
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(x + h - outerW * 0.6, y + h - outerW * 0.72, outerW * 1.2, outerW * 1.44);
+      ctx.restore();
+
+      ctx.save(); ctx.translate(x + h, y + h); ctx.rotate(Math.PI / 2); drawStraightMetalLocal(s, tile.locked); ctx.restore();
+      if (hSeg) drawWaterSegment(x, y, s, hSeg, animTime);
+
+      ctx.save();
+      ctx.strokeStyle = pal.steelShine;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x + h - outerW * 0.56, y + h - outerW / 2);
+      ctx.lineTo(x + h + outerW * 0.56, y + h - outerW / 2);
+      ctx.moveTo(x + h - outerW * 0.56, y + h + outerW / 2);
+      ctx.lineTo(x + h + outerW * 0.56, y + h + outerW / 2);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.save(); ctx.translate(x + h, y + h); ctx.rotate(Math.PI / 2); drawStraightMetalLocal(s, tile.locked); ctx.restore();
+      if (hSeg) drawWaterSegment(x, y, s, hSeg, animTime);
+
+      ctx.save();
+      const sg = ctx.createLinearGradient(x + h - outerW * 0.72, 0, x + h + outerW * 0.72, 0);
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(0.25, pal.bridgeShadow);
+      sg.addColorStop(0.75, pal.bridgeShadow);
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(x + h - outerW * 0.72, y + h - outerW * 0.6, outerW * 1.44, outerW * 1.2);
+      ctx.restore();
+
+      ctx.save(); ctx.translate(x + h, y + h); drawStraightMetalLocal(s, tile.locked); ctx.restore();
+      if (vSeg) drawWaterSegment(x, y, s, vSeg, animTime);
+
+      ctx.save();
+      ctx.strokeStyle = pal.steelShine;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x + h - outerW / 2, y + h - outerW * 0.56);
+      ctx.lineTo(x + h - outerW / 2, y + h + outerW * 0.56);
+      ctx.moveTo(x + h + outerW / 2, y + h - outerW * 0.56);
+      ctx.lineTo(x + h + outerW / 2, y + h + outerW * 0.56);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawValveOrDrain(tile, x, y, s, animTime) {
+    const h = s / 2;
+    const isSource = tile.type === TYPE.SOURCE;
+    const dir = isSource ? tile.sourceExitDir : tile.drainEnterDir;
+    const outerW = s * 0.48;
+    const innerW = s * 0.23;
+    const ft = Math.max(4, s * 0.105);
+
+    ctx.save();
+    ctx.translate(x + h, y + h);
+
+    ctx.save();
+    const rotMap = [Math.PI * 1.5, 0, Math.PI * 0.5, Math.PI];
+    ctx.rotate(rotMap[dir]);
+    const grad = ctx.createLinearGradient(0, -outerW / 2, 0, outerW / 2);
+    addMetalStops(grad, false);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, -outerW / 2, h, outerW);
+    ctx.fillStyle = pal.cavityBg;
+    ctx.fillRect(0, -innerW / 2, h, innerW);
+
+    if ((isSource && (phase === 'flowing' || phase === 'won' || phase === 'lost')) || (!isSource && drainFill > 0)) {
+      const len = isSource ? h : h * Math.min(1, drainFill * 2);
+      ctx.fillStyle = pal.waterCore;
+      ctx.fillRect(isSource ? 0 : h - len, -innerW * 0.44, len, innerW * 0.88);
+    }
+    drawFlange(h - ft / 2, 0, s, false, false);
+    ctx.restore();
+
+    if (isSource) {
+      const baseR = s * 0.36;
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR, 0, Math.PI * 2);
+      ctx.fillStyle = pal.valveBase;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = pal.steelRim;
+      ctx.stroke();
+
+      const urgentShake = (phase === 'countdown' && countdown <= 3.0) ? Math.sin(animTime * 28) * 0.08 : 0;
+      const wheelSpin = phase === 'flowing'
+        ? animTime * (fastForward ? 5.5 : 2.2)
+        : (phase === 'countdown' ? (1 - countdown / data.cfg.preDelay) * Math.PI * 1.5 + urgentShake : 0);
+
+      ctx.save();
+      ctx.rotate(wheelSpin);
+      const wheelR = s * 0.28;
+
+      ctx.strokeStyle = pal.valveRed;
+      ctx.lineWidth = Math.max(2.6, s * 0.065);
+      ctx.beginPath();
+      ctx.moveTo(-wheelR, 0); ctx.lineTo(wheelR, 0);
+      ctx.moveTo(0, -wheelR); ctx.lineTo(0, wheelR);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+      ctx.strokeStyle = pal.valveRed;
+      ctx.lineWidth = Math.max(3, s * 0.075);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, wheelR, -Math.PI * 0.8, -Math.PI * 0.2);
+      ctx.strokeStyle = pal.valveRedLight;
+      ctx.lineWidth = Math.max(1.3, s * 0.03);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.09, 0, Math.PI * 2);
+      ctx.fillStyle = pal.steelShine;
+      ctx.fill();
+      ctx.strokeStyle = pal.steelRim;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      const tankR = s * 0.35;
+      ctx.beginPath();
+      ctx.arc(0, 0, tankR, 0, Math.PI * 2);
+      ctx.fillStyle = pal.drainGlass;
+      ctx.fill();
+
+      if (drainFill > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, tankR - 2, 0, Math.PI * 2);
+        ctx.clip();
+        const levelY = tankR - (tankR * 2) * Math.min(1, drainFill);
+        ctx.beginPath();
+        ctx.moveTo(-tankR, tankR);
+        ctx.lineTo(-tankR, levelY);
+        for (let wx = -tankR; wx <= tankR; wx += 4) {
+          ctx.lineTo(wx, levelY + Math.sin(wx * 0.18 + animTime * 8) * 2);
+        }
+        ctx.lineTo(tankR, tankR);
+        ctx.closePath();
+        ctx.fillStyle = pal.waterCore;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, tankR, 0, Math.PI * 2);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = drainFill >= 1 ? pal.valveRing : pal.drainAccent;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, tankR - 4, Math.PI * 1.15, Math.PI * 1.55);
+      ctx.strokeStyle = pal.cavityGlare;
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.fillStyle = pal.text;
+      ctx.font = `700 ${Math.max(11, Math.round(s * 0.22))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('终', 0, 0.5);
+    }
+
+    ctx.restore();
+  }
+
+  function drawBlock(x, y, s) {
+    const pad = s * 0.08;
+    const rx = x + pad, ry = y + pad, rw = s - pad * 2, rh = s - pad * 2;
+
+    ctx.save();
+    const g = ctx.createLinearGradient(rx, ry, rx + rw, ry + rh);
+    g.addColorStop(0, pal.plateTop);
+    g.addColorStop(1, pal.plateBot);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, rw, rh, 6);
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = pal.hazardYellow;
+    ctx.lineWidth = Math.max(3.5, s * 0.08);
+    for (let i = -rw; i < rw * 2; i += Math.max(10, s * 0.22)) {
+      ctx.beginPath();
+      ctx.moveTo(rx + i, ry - 4);
+      ctx.lineTo(rx + i - rh, ry + rh + 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = pal.plateStroke;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, rw, rh, 6);
+    ctx.stroke();
+
+    const off = Math.max(4.5, s * 0.11);
+    const br = Math.max(1.5, s * 0.032);
+    ctx.fillStyle = pal.plateStroke;
+    [
+      [rx + off, ry + off], [rx + rw - off, ry + off],
+      [rx + off, ry + rh - off], [rx + rw - off, ry + rh - off]
+    ].forEach(([bx, by]) => {
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawLockBadge(x, y, s) {
+    const rad = Math.max(5.5, s * 0.125);
+    const bx = x + s - rad - 3.5;
+    const by = y + rad + 3.5;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(bx, by, rad, 0, Math.PI * 2);
+    ctx.fillStyle = pal.rustRim;
+    ctx.fill();
+    ctx.strokeStyle = pal.rustShine;
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    const lw = rad * 0.85, lh = rad * 0.65;
+    ctx.fillStyle = pal.rustShine;
+    ctx.fillRect(bx - lw / 2, by - lh * 0.15, lw, lh * 0.85);
+    ctx.beginPath();
+    ctx.arc(bx, by - lh * 0.15, lw * 0.32, Math.PI, 0);
+    ctx.strokeStyle = pal.rustShine;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw() {
+    if (!data) return;
+    const s = cellSize;
+    const total = s * data.size;
+    const animTime = performance.now() / 1000;
+
+    ctx.fillStyle = pal.boardBg;
+    ctx.fillRect(0, 0, total, total);
+
+    for (let r = 0; r < data.size; r++) {
+      for (let c = 0; c < data.size; c++) {
+        const x = c * s, y = r * s;
+        const pad = 1.5;
+        const g = ctx.createLinearGradient(x, y, x, y + s);
+        g.addColorStop(0, pal.socketTop);
+        g.addColorStop(1, pal.socketBot);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(x + pad, y + pad, s - pad * 2, s - pad * 2, 5);
+        ctx.fill();
+
+        const tile = data.grid[r][c];
+        if (tile.water.length > 0) {
+          ctx.fillStyle = pal.waterAmbient;
+          ctx.fill();
+        }
+
+        ctx.strokeStyle = pal.socketBorder;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const dOff = 4.5;
+        ctx.fillStyle = pal.rivet;
+        ctx.fillRect(x + dOff, y + dOff, 1.5, 1.5);
+        ctx.fillRect(x + s - dOff - 1.5, y + dOff, 1.5, 1.5);
+        ctx.fillRect(x + dOff, y + s - dOff - 1.5, 1.5, 1.5);
+        ctx.fillRect(x + s - dOff - 1.5, y + s - dOff - 1.5, 1.5, 1.5);
+
+        if (hoverCell && hoverCell.r === r && hoverCell.c === c &&
+            (phase === 'countdown' || phase === 'flowing') &&
+            !tile.locked && tile.water.length === 0 &&
+            tile.type !== TYPE.BLOCK && tile.type !== TYPE.SOURCE && tile.type !== TYPE.DRAIN) {
+          ctx.fillStyle = pal.hoverFill;
+          ctx.beginPath();
+          ctx.roundRect(x + pad, y + pad, s - pad * 2, s - pad * 2, 5);
+          ctx.fill();
+
+          const b = Math.max(6, s * 0.16);
+          const m = 3;
+          ctx.strokeStyle = pal.hoverFrame;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x + m, y + m + b); ctx.lineTo(x + m, y + m); ctx.lineTo(x + m + b, y + m);
+          ctx.moveTo(x + s - m - b, y + m); ctx.lineTo(x + s - m, y + m); ctx.lineTo(x + s - m, y + m + b);
+          ctx.moveTo(x + m, y + s - m - b); ctx.lineTo(x + m, y + s - m); ctx.lineTo(x + m + b, y + s - m);
+          ctx.moveTo(x + s - m - b, y + s - m); ctx.lineTo(x + s - m, y + s - m); ctx.lineTo(x + s - m, y + s - m - b);
+          ctx.stroke();
+        }
+      }
+    }
+
+    for (let r = 0; r < data.size; r++) {
+      for (let c = 0; c < data.size; c++) {
+        const tile = data.grid[r][c];
+        const x = c * s, y = r * s;
+        const h = s / 2;
+
+        const pressScale = 1 - Math.sin(tile.pressAnim * Math.PI) * 0.065;
+        const shakeX = tile.shakeAnim > 0 ? Math.sin(tile.shakeAnim * Math.PI * 6) * 3.5 * tile.shakeAnim : 0;
+
+        ctx.save();
+        if (shakeX !== 0) ctx.translate(shakeX, 0);
+
+        if (tile.type === TYPE.BLOCK) {
+          drawBlock(x, y, s);
+        } else if (tile.type === TYPE.SOURCE || tile.type === TYPE.DRAIN) {
+          drawValveOrDrain(tile, x, y, s, animTime);
+        } else if (tile.type === TYPE.CROSS) {
+          drawCrossTile(tile, x, y, s, animTime, pressScale);
+        } else if (tile.type === TYPE.STRAIGHT) {
+          ctx.save();
+          ctx.translate(x + h, y + h);
+          ctx.scale(pressScale, pressScale);
+          ctx.rotate(tile.visualAngle);
+          drawStraightMetalLocal(s, tile.locked);
+          ctx.restore();
+          for (const seg of tile.water) drawWaterSegment(x, y, s, seg, animTime);
+        } else if (tile.type === TYPE.BEND) {
+          ctx.save();
+          ctx.translate(x + h, y + h);
+          ctx.scale(pressScale, pressScale);
+          ctx.rotate(tile.visualAngle);
+          drawBendMetalLocal(s, tile.locked);
+          ctx.restore();
+          for (const seg of tile.water) drawWaterSegment(x, y, s, seg, animTime);
+        }
+
+        if (tile.rippleAnim > 0) {
+          ctx.save();
+          const rr = s * (0.16 + (1 - tile.rippleAnim) * 0.30);
+          ctx.beginPath();
+          ctx.arc(x + h, y + h, rr, 0, Math.PI * 2);
+          ctx.strokeStyle = pal.hoverFrame;
+          ctx.globalAlpha = tile.rippleAnim * 0.55;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (tile.locked && tile.onPath && tile.type !== TYPE.SOURCE && tile.type !== TYPE.DRAIN) {
+          drawLockBadge(x, y, s);
+        }
+
+        if (tile.hintFlash > 0) {
+          ctx.save();
+          ctx.strokeStyle = pal.hintGlow;
+          ctx.lineWidth = 2.8;
+          ctx.globalAlpha = Math.min(1, tile.hintFlash) * (0.65 + 0.35 * Math.sin(animTime * 14));
+          ctx.beginPath();
+          ctx.roundRect(x + 2, y + 2, s - 4, s - 4, 5);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    if (leakInfo) {
+      const lx = leakInfo.c * s + s / 2 + portOffset(leakInfo.dir, s / 2).x;
+      const ly = leakInfo.r * s + s / 2 + portOffset(leakInfo.dir, s / 2).y;
+
+      ctx.save();
+      const ringR = s * (0.16 + 0.14 * Math.sin(animTime * 15));
+      ctx.beginPath();
+      ctx.arc(lx, ly, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = pal.leakRed;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      for (const p of leakInfo.particles) {
+        ctx.beginPath();
+        ctx.arc(lx + p.x, ly + p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = p.foam ? pal.waterFoam : pal.waterGlow;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // ==========================
+  // 9. 主循环
+  // ==========================
+  function update(dt) {
+    if (!data || paused) return;
+
+    for (let r = 0; r < data.size; r++) {
+      for (let c = 0; c < data.size; c++) {
+        const t = data.grid[r][c];
+        if (t.animElapsed < t.animDuration) {
+          t.animElapsed = Math.min(t.animDuration, t.animElapsed + dt);
+          const u = t.animElapsed / t.animDuration;
+          t.visualAngle = t.animStartAngle + (t.animTargetAngle - t.animStartAngle) * easeOutBack(u);
+        } else {
+          t.visualAngle = t.animTargetAngle;
+        }
+        if (t.pressAnim > 0) t.pressAnim = Math.max(0, t.pressAnim - dt * 5.0);
+        if (t.shakeAnim > 0) t.shakeAnim = Math.max(0, t.shakeAnim - dt * 3.8);
+        if (t.rippleAnim > 0) t.rippleAnim = Math.max(0, t.rippleAnim - dt * 3.6);
+        if (t.hintFlash > 0) t.hintFlash = Math.max(0, t.hintFlash - dt);
+      }
+    }
+
+    if (phase === 'countdown') {
+      countdown -= dt;
+      const secNow = Math.ceil(countdown);
+      if (secNow < lastCountdownSec && secNow > 0 && secNow <= 3) {
+        Sound.tick(true);
+      }
+      lastCountdownSec = secNow;
+      if (countdown <= 0) {
+        countdown = 0;
+        startFlow();
+      } else {
+        syncHUD();
+      }
+    }
+
+    if (phase === 'flowing' && flowHead) {
+      const mult = fastForward ? 3.5 : 1.0;
+      const rate = (1 / data.cfg.secPerTile) * mult;
+
+      if (flowHead.isDrain) {
+        drainFill += dt * rate * 1.4;
+        if (drainFill >= 1) {
+          drainFill = 1;
+          triggerWin();
+        }
+      } else {
+        flowHead.segRef.progress += dt * rate;
+        if (flowHead.segRef.progress >= 1) {
+          flowHead.segRef.progress = 1;
+          const { r, c, exitDir } = flowHead;
+          const nr = r + DR[exitDir];
+          const nc = c + DC[exitDir];
+          enterTile(nr, nc, opp(exitDir), r, c, exitDir);
+        }
+      }
+    }
+
+    if (leakInfo) {
+      leakInfo.time += dt;
+      if (leakInfo.time < 2.5 && leakInfo.particles.length < 44) {
+        const baseAngle = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][leakInfo.dir];
+        const ang = baseAngle + (Math.random() - 0.5) * 1.35;
+        const spd = 30 + Math.random() * 65;
+        leakInfo.particles.push({
+          x: 0, y: 0,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 2 + Math.random() * 2.8,
+          foam: Math.random() < 0.35,
+          life: 1
+        });
+      }
+      for (const p of leakInfo.particles) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 110 * dt;
+        p.life -= dt * 1.35;
+      }
+      leakInfo.particles = leakInfo.particles.filter(p => p.life > 0);
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  startLevel(1);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
